@@ -32,9 +32,12 @@ import { recordingOf, saveRecording } from "./recording/settings";
 import { useRecorder } from "./recording/useRecorder";
 import { checkForUpdate } from "./update/updateCheck";
 import { UpdateBanner, UpdateSettings } from "./update/UpdateViews";
+import { TimerBanner, TimerButton } from "./timer/PracticeTimer";
+import { clampMinutes } from "./timer/timer";
+import { GamesPage } from "./games/GamesPage";
 import { DeviceBanner } from "./components/DeviceBanner";
 
-type Page = "practice" | "courses" | "stats" | "tuner" | "effects" | "recording" | "settings";
+type Page = "practice" | "courses" | "games" | "stats" | "tuner" | "effects" | "recording" | "settings";
 type SettingsTab = "audio" | "calibration" | "updates" | "support";
 
 export function App() {
@@ -186,6 +189,7 @@ export function App() {
         <nav className="tabs" role="tablist">
           <button role="tab" aria-selected={page === "practice"} onClick={() => setPage("practice")}>{t("Üben")}</button>
           <button role="tab" aria-selected={page === "courses"} onClick={() => setPage("courses")}>{t("Kurse")}</button>
+          <button role="tab" aria-selected={page === "games"} onClick={() => setPage("games")}>{t("Spiele")}</button>
           <button role="tab" aria-selected={page === "stats"} onClick={() => setPage("stats")}>{t("Statistik")}</button>
           <button role="tab" aria-selected={page === "tuner"} onClick={() => setPage("tuner")}>{t("Stimmgerät")}</button>
           <button role="tab" aria-selected={page === "effects"} onClick={() => setPage("effects")}>{t("Effekte")}</button>
@@ -209,6 +213,11 @@ export function App() {
           </nav>
         )}
         {!isNative && <span className="badge">{t("Vorschau ohne Audio-Kern")}</span>}
+        <TimerButton minutes={clampMinutes(ui["timer.minutes"])}
+                     onMinutesChange={(m) => {
+                       api.setUiSetting("timer.minutes", m);
+                       setUi({ ...ui, "timer.minutes": m });
+                     }} />
         <RecordButton rec={rec} settings={recording} onOpen={() => setPage("recording")} />
         <button className="fullscreen-button" onClick={toggleFullscreen} aria-pressed={fullscreen}
                 title={fullscreen ? t("Vollbild beenden (Alt+Enter)") : t("Vollbild (Alt+Enter)")}>
@@ -223,6 +232,7 @@ export function App() {
 
       <main className="layout">
         <UpdateBanner />
+        <TimerBanner />
         <DeviceBanner onOpenCalibration={openCalibration} />
         <ControllerHost ui={ui} />
         {page === "settings" && (
@@ -295,6 +305,13 @@ export function App() {
         {page === "courses" && !(courseOpen && course) && (
           <CoursesPage tuned={tuned} activeKey={course ? `${course.module.id}/${course.exercise.id}` : null}
                        onStart={startExercise} onModulesLoaded={setModules} />
+        )}
+
+        {page === "games" && (
+          <>
+            <CalibrationHint instrument={tuned} onOpen={openCalibration} />
+            <GamesPage instrument={tuned} practice={practice} ui={ui} onUiChange={setUi} />
+          </>
         )}
 
         {page === "stats" && <StatsPage instrument={tuned} clef={practice.clef} />}

@@ -1108,4 +1108,68 @@ export const EN: Record<string, string> = {
     "Joysticks and gamepads are only detected after the first button press on the device – press a button once before learning.",
   "Zuordnungen gelten für das Modul in der Kette; fehlt es nach einem Presetwechsel, ruht die Zuordnung, bis es wieder da ist.":
     "Assignments apply to the module in the chain; if it is missing after a preset change, the assignment rests until it is back.",
+  // Übungstimer
+  "Timer": "Timer",
+  "Übungstimer": "Practice timer",
+  "Fortsetzen": "Resume",
+  "Timer beenden": "Stop timer",
+  "Timer starten": "Start timer",
+  "Minuten": "minutes",
+  "Übungszeit in Minuten": "Practice time in minutes",
+  "⏱ Die Zeit ist um – {n} min geübt.": "⏱ Time is up – {n} min practised.",
+  "Nochmal {n} min": "Another {n} min",
+  // Spiele
+  "Spiele": "Games",
+  "Maulwurf-Alarm": "Mole Alarm",
+  "Tonfolge": "Note Sequence",
+  "Langsam": "Slow",
+  "Schnell": "Fast",
+  "Bünde bis": "Frets up to",
+  "{n} Level": "{n} levels",
+  "Level": "Level",
+  "Level {n}": "Level {n}",
+  "In diesem Level": "This level",
+  "Erwischt": "Caught",
+  "Entwischt": "Escaped",
+  "Daneben": "Missed",
+  "Erwischt!": "Got it!",
+  "{n} auf einen Streich!": "{n} in one blow!",
+  "Daneben: {note}": "Missed: {note}",
+  "Mehrere Maulwürfe auf der Saite – leer anschlagen!": "Several moles on the string – play it open!",
+  "Alle Level geschafft!": "All levels cleared!",
+  "Griffbrett {name} mit {n} Maulwürfen": "Fretboard {name} with {n} moles",
+  "Maulwürfe auf dem Griffbrett! Spiel den Ton, auf dem einer sitzt, und der Hammer schlägt zu.":
+    "Moles on the fretboard! Play the note one is sitting on and the hammer strikes.",
+  "Sitzen mehrere auf einer Saite, schlag die Saite leer an – das erwischt sie alle.":
+    "If several sit on one string, play that string open – that gets them all.",
+  "Level 1 hat {first} Bünde. Nach {n} Treffern kommt ein Bund dazu, bis Bund {max} erreicht ist.":
+    "Level 1 has {first} frets. After {n} hits another fret is added, until fret {max} is reached.",
+  "Einfach": "Easy",
+  "Fortgeschritten": "Advanced",
+  "Profi": "Pro",
+  "Anzeige": "Display",
+  "Töne": "Notes",
+  "Tabulatur": "Tablature",
+  "Nur Noten": "Notes only",
+  "Noten + Tabulatur": "Notes + tablature",
+  "Nur Tabulatur": "Tablature only",
+  "Nochmal anhören": "Listen again",
+  "Hör zu und spiel nach: Nach jeder richtigen Runde kommt ein Ton dazu, bis die Folge {n} Töne hat.":
+    "Listen and play it back: each correct round adds a note until the sequence has {n} notes.",
+  "Einfach: Noten und Griffstelle der vorgespielten Töne werden angezeigt.":
+    "Easy: the notes and their position on the fretboard are shown as they are played.",
+  "Fortgeschritten: Töne, die du {n}-mal richtig gespielt hast, werden nicht mehr angezeigt. Nach einem Fehler erscheint der Ton wieder.":
+    "Advanced: notes you have played correctly {n} times are no longer shown. After a mistake the note reappears.",
+  "Profi: keine Anzeige, nur nach Gehör. Auch Töne mit ♯ und ♭ kommen vor.":
+    "Pro: nothing is shown, by ear only. Notes with ♯ and ♭ are included.",
+  "Die Töne kommen aus deinem Übungsbereich (Seite Üben → Übungsbereich & Stimmung).":
+    "The notes come from your practice range (Practice page → Practice range & tuning).",
+  "Hör zu …": "Listen …",
+  "Du bist dran: Ton {n} von {total}": "Your turn: note {n} of {total}",
+  "Geschafft!": "Done!",
+  "Geschafft – {n} Töne nachgespielt!": "Done – {n} notes played back!",
+  "Richtig! Jetzt kommt ein Ton dazu.": "Correct! One more note is coming.",
+  "Richtig": "Correct",
+  "hör noch einmal zu": "listen again",
+  "Länge der Folge": "Sequence length",
 };

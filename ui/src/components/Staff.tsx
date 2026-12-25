@@ -9,6 +9,7 @@ export interface StaffNote {
   label?: string; // z. B. Notenname unter der Note
   color?: string; // eigene Farbe des Notenkopfs (Heatmap)
   slur?: "H" | "P"; // mit der vorigen Note gebunden: Hammer-on bzw. Pull-off
+  hidden?: boolean; // verdeckt: Fragezeichen statt Note (Spiel „Tonfolge“)
   chord?: number[]; // Akkord: alle Töne (klingend), gleiche Schreibweise wie midi
 }
 
@@ -47,22 +48,24 @@ const PAD_BOTTOM = 9; // darunter (tiefe Saiten in oktavierenden Schlüsseln)
 
 const stepOf = (midi: number, clef: Clef, flat = false) => staffStep(midi, clef, flat);
 
+/** Breite des Systems und Mitte des i-ten Notenplatzes (auch für eine Tabulatur darunter). */
+export const staffWidth = (slots: number, lineGap = 18, spacing = 5.5) => lineGap * (6 + slots * spacing);
+export const staffX = (i: number, lineGap = 18, spacing = 5.5) => lineGap * (6 + (i + 0.5) * spacing);
+
 /** Fünfliniensystem mit Schlüssel und Ganztonnoten (Stammtöne, Phase 3). */
 export function Staff({ clef, notes, lineGap = 18, slots = 4, sizeFor, spacing = 5.5 }: StaffProps) {
   const half = lineGap / 2; // ein Systemschritt
-  const clefW = lineGap * 4;
-  const noteSpacing = lineGap * spacing;
-  const steps = [...notes.flatMap((n) => (n.chord ?? [n.midi]).map((m) => stepOf(m, clef, n.flat))),
+  const steps = [...notes.filter((n) => !n.hidden).flatMap((n) => (n.chord ?? [n.midi]).map((m) => stepOf(m, clef, n.flat))),
                  ...[...(sizeFor ?? [])].map((m) => stepOf(m, clef))];
   // Höhe wächst mit weit entfernten Noten (z. B. Bass im Altschlüssel), damit nichts abgeschnitten wird
   const padTop = Math.max(PAD_TOP, ...steps.map((s) => s - 8 + 3));
   const padBottom = Math.max(PAD_BOTTOM, ...steps.map((s) => -s + 3));
-  const width = clefW + lineGap * 2 + Math.max(slots, notes.length) * noteSpacing;
+  const width = staffWidth(Math.max(slots, notes.length), lineGap, spacing);
   const height = (8 + padTop + padBottom) * half + lineGap * 2.2;
   const bottomY = (8 + padTop) * half; // y der untersten Linie
 
   const y = (step: number) => bottomY - step * half;
-  const x = (i: number) => clefW + lineGap * 2 + i * noteSpacing + noteSpacing / 2;
+  const x = (i: number) => staffX(i, lineGap, spacing);
 
   return (
     <svg className="staff" viewBox={`0 0 ${width} ${height}`} role="img"
@@ -77,6 +80,11 @@ export function Staff({ clef, notes, lineGap = 18, slots = 4, sizeFor, spacing =
       </text>
 
       {notes.map((n, i) => {
+        if (n.hidden)
+          return (
+            <text key={i} x={x(i)} y={y(4) + lineGap * 0.6} textAnchor="middle" fontSize={lineGap * 1.7}
+                  className={`staff-note hidden-note ${n.state}`}>?</text>
+          );
         if (n.chord && n.chord.length > 1) {
           const cx = x(i);
           const heads = chordHeads(n.chord, clef, n.flat);

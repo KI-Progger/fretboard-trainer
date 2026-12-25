@@ -1,6 +1,6 @@
 # Testprotokoll Fretboard Trainer
 
-Stand: Version **00.00.07** (Phasen 1–9, mit ASIO). Getestet wird die mit dem Installer installierte App.
+Stand: Version **00.00.08** (Phasen 1–9, mit ASIO). Getestet wird die mit dem Installer installierte App.
 
 ## So wird das Protokoll benutzt
 
@@ -31,11 +31,11 @@ Stand: Version **00.00.07** (Phasen 1–9, mit ASIO). Getestet wird die mit dem 
 ## 0. Installation
 
 ### T-0.1 Installieren (A)
-1. `FretboardTrainer-00.00.07-Setup.exe` starten (SmartScreen-Hinweis: *Weitere Informationen* → *Trotzdem ausführen*).
+1. `FretboardTrainer-00.00.08-Setup.exe` starten (SmartScreen-Hinweis: *Weitere Informationen* → *Trotzdem ausführen*).
 2. Assistent durchlaufen, Desktop-Verknüpfung anhaken, am Ende *Fretboard Trainer starten*.
 
 Erwartet: Installation ohne Administratorrechte; Startmenü-Einträge *Fretboard Trainer* und *Anleitung*; App startet,
-oben rechts steht **v00.00.07**.
+oben rechts steht **v00.00.08**.
 
 - [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
 
@@ -55,7 +55,7 @@ Erwartet: Einstellungen und Statistik aus `%APPDATA%\FretboardTrainer` werden we
 - [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
 
 ### T-0.4 macOS (B)
-1. `FretboardTrainer-00.00.07-macos.dmg` öffnen, *Fretboard Trainer* auf *Programme* ziehen.
+1. `FretboardTrainer-00.00.08-macos.dmg` öffnen, *Fretboard Trainer* auf *Programme* ziehen.
 2. Erster Start per Rechtsklick → *Öffnen* (ab macOS 15: *Datenschutz & Sicherheit → Trotzdem öffnen*).
 3. Mikrofon-Zugriff erlauben, unter *Audio & Erkennung* das Audio-Interface (CoreAudio) wählen und spielen.
 4. Eine Aufnahme als MP3 erstellen.
@@ -66,7 +66,7 @@ Erlaubnis kommt das Signal an und Töne werden erkannt; die MP3-Datei lässt sic
 - [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
 
 ### T-0.5 Linux (B)
-1. `sudo apt install ./FretboardTrainer-00.00.07-linux-amd64.deb`.
+1. `sudo apt install ./FretboardTrainer-00.00.08-linux-amd64.deb`.
 2. Über das Startmenü und im Terminal mit `fretboard-trainer` starten.
 3. Unter *Audio & Erkennung* ALSA bzw. JACK wählen, spielen, eine Aufnahme als MP3 erstellen.
 
@@ -377,6 +377,35 @@ Liedausschnitt nur dessen Taktbereich; jede Übung zeigt die Anleitungsseite jed
 2. In der `module.json` absichtlich einen Fehler einbauen (z. B. Datei `../x.tex`).
 
 Erwartet: Kurs erscheint und lässt sich üben; der Fehler wird unter *Hinweise zur module.json* gemeldet, der Rest bleibt nutzbar.
+
+- [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
+
+### T-6.7 Übungstimer (B)
+1. In der Kopfzeile *Timer* → 1 Minute eintippen → *Timer starten*; die Seite wechseln und einen Durchgang spielen.
+2. Zwischendurch anhalten und fortsetzen; das Ende abwarten.
+
+Erwartet: Restzeit läuft auf jeder Seite weiter, Pause hält sie an; am Ende Hinweis und Signalton, der Durchgang läuft
+weiter; die gewählte Zeit ist nach dem Neustart noch eingestellt.
+
+- [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
+
+### T-6.8 Maulwurf-Alarm (A)
+1. Seite *Spiele*, *Bünde bis* 6, *Start*; einzelne Maulwürfe im Bund treffen.
+2. Bei mehreren Maulwürfen auf einer Saite erst einen Bund greifen, dann die Saite leer anschlagen.
+3. Alle Level spielen; mit einem anderen Instrument wiederholen.
+
+Erwartet: Hammer trifft den Maulwurf beim richtigen Ton; bei mehreren auf einer Saite zählt nur die leere Saite und
+räumt alle ab; je Level ein Bund mehr (4, 5, 6), danach *Alle Level geschafft!*; Saitenzahl passt zum Instrument.
+
+- [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
+
+### T-6.9 Tonfolge (A)
+1. Seite *Spiele* → *Tonfolge*, Modus *Einfach*, 5 Töne: Folge bis zum Ende nachspielen, einmal absichtlich falsch.
+2. *Fortgeschritten* und *Profi* spielen; die drei Einstellungen unter *Anzeige* ausprobieren.
+
+Erwartet: Töne klingen in der richtigen Oktave und im Klang des Instruments; je Runde ein Ton mehr; nach einem Fehler
+dieselbe Folge noch einmal; *Einfach* zeigt jeden Ton mit Griffstelle, *Fortgeschritten* blendet dreimal richtig
+gespielte Töne aus, *Profi* zeigt nichts; der Ausklang des Vorspielens zählt nicht als gespielter Ton.
 
 - [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
 
@@ -705,7 +734,7 @@ Statistik, Aufnahmen) bleibt erhalten. Erneut installieren: alles wieder da.
 | 3 Tonleiter | | | |
 | 4 Lieder ohne Notenlängen | | | |
 | 5 Song-Modus | | | |
-| 6 Spielmodus Rhythmus, Kurse | | | |
+| 6 Spielmodus Rhythmus, Kurse, Timer, Spiele | | | |
 | 7 Nachanalyse und Review | | | |
 | 8 Statistik und Einstellungen | | | |
 | 9 Effekte | | | |

@@ -1,6 +1,6 @@
 # Fretboard Trainer – Anleitung
 
-Version 00.00.07
+Version 00.00.08
 
 Der Fretboard Trainer hilft dir, das Griffbrett zu lernen und Noten zu lesen. Du spielst auf deinem echten Instrument, die
 App hört über dein Audio-Interface zu, erkennt jeden Ton und bewertet Tonhöhe, Oktave und Timing. Geübt wird mit
@@ -16,6 +16,7 @@ Zufallsnoten, Tonleitern oder Liedern aus Guitar-Pro-Dateien, wahlweise mit Wied
 6. [Song-Modus: mitspielen](#6-song-modus-mitspielen)
 7. [Rhythmus](#7-rhythmus)
 7a. [Kurse](#7a-kurse)
+7b. [Spiele](#7b-spiele)
 8. [Nachanalyse und Review](#8-nachanalyse-und-review)
 9. [Statistik](#9-statistik)
 10. [Effekte und Plugins](#10-effekte-und-plugins)
@@ -39,7 +40,7 @@ Zufallsnoten, Tonleitern oder Liedern aus Guitar-Pro-Dateien, wahlweise mit Wied
 
 **Installieren unter Windows**
 
-1. `FretboardTrainer-00.00.07-Setup.exe` starten.
+1. `FretboardTrainer-00.00.08-Setup.exe` starten.
 2. Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“ (das Installationsprogramm ist nicht signiert):
    *Weitere Informationen* → *Trotzdem ausführen*.
 3. Dem Assistenten folgen. Die App wird für deinen Benutzer installiert, Administratorrechte sind nicht nötig.
@@ -50,7 +51,7 @@ Aufnahmen bleiben dabei erhalten (siehe [Daten](#13-daten-versionen-lizenz)).
 
 **Installieren unter macOS**
 
-1. `FretboardTrainer-00.00.07-macos.dmg` öffnen und *Fretboard Trainer* auf *Programme* ziehen.
+1. `FretboardTrainer-00.00.08-macos.dmg` öffnen und *Fretboard Trainer* auf *Programme* ziehen.
 2. Die App ist nicht bei Apple beglaubigt. Beim ersten Start deshalb im Finder mit Rechtsklick → *Öffnen* → *Öffnen*
    starten (ab macOS 15: *Systemeinstellungen → Datenschutz & Sicherheit → Trotzdem öffnen*).
 3. Den Zugriff auf das **Mikrofon** erlauben – ohne ihn kommt kein Signal vom Audio-Interface an. Nachträglich:
@@ -58,9 +59,9 @@ Aufnahmen bleiben dabei erhalten (siehe [Daten](#13-daten-versionen-lizenz)).
 
 **Installieren unter Linux**
 
-- Debian/Ubuntu: `sudo apt install ./FretboardTrainer-00.00.07-linux-amd64.deb`, danach im Startmenü *Fretboard
+- Debian/Ubuntu: `sudo apt install ./FretboardTrainer-00.00.08-linux-amd64.deb`, danach im Startmenü *Fretboard
   Trainer* oder `fretboard-trainer` im Terminal.
-- Andere Distributionen: `FretboardTrainer-00.00.07-linux-x86_64.tar.gz` entpacken und im entpackten Ordner
+- Andere Distributionen: `FretboardTrainer-00.00.08-linux-x86_64.tar.gz` entpacken und im entpackten Ordner
   `./fretboard-trainer` starten (oder per Doppelklick).
   Nötig sind WebKitGTK 4.1, GTK 3 und ALSA (für JACK zusätzlich die JACK-Bibliothek).
 
@@ -168,6 +169,10 @@ abziehen). Schlägst du sie trotzdem an, zählt der Ton, aber nur mit halben Pun
 - **Lautstärke bewerten**: bewertet, wie gleichmäßig laut deine Anschläge sind. Treffer außerhalb des Fensters
   (z. B. ±6 dB) geben weniger Punkte, sind aber kein Fehler. *Automatisch enger* verkleinert das Fenster nach einem
   gleichmäßigen Durchgang.
+- **Übungstimer** (oben in der Kopfzeile, auf jeder Seite): Übungszeit wählen oder in Minuten eintippen, *Timer
+  starten*. Der Knopf zeigt die Restzeit; ein Klick darauf hält den Timer an oder beendet ihn. Ist die Zeit um,
+  erscheint ein Hinweis und es erklingt ein Signal über die Standard-Ausgabe des Systems. Ein laufender Durchgang wird
+  nicht unterbrochen.
 - **Diagnose-Aufnahme**: speichert den Durchgang mit allen erkannten Tönen unter
   `Dokumente\Fretboard Trainer\Diagnose`. Hilfreich, um Erkennungsfehler zu melden.
 
@@ -269,6 +274,37 @@ Seite *Kurse*: Übungsreihen (Kurse), die man aus Ordnern lädt – selbst erste
   *◀ Vorige* und *Nächste ▶* führen zur Anleitungsseite der vorigen bzw. folgenden Übung.
 
 Wie man selbst Kurse erstellt, steht in der Datei `MODULE.md` (im Programmordner bzw. im Quellcode).
+
+## 7b. Spiele
+
+### Maulwurf-Alarm
+
+Auf dem Griffbrett deines Instruments tauchen Maulwürfe auf. Spiel den passenden Ton, und der Hammer schlägt zu:
+
+- **Ein Maulwurf auf der Saite**: die Saite in seinem Bund greifen und anschlagen.
+- **Mehrere Maulwürfe auf einer Saite**: die Saite leer anschlagen – das erwischt alle auf dieser Saite.
+
+Level 1 hat vier Bünde. Nach zehn erwischten Maulwürfen kommt im nächsten Level ein Bund dazu, bis der unter *Bünde
+bis* eingestellte Bund erreicht ist. *Tempo* bestimmt, wie schnell neue Maulwürfe kommen und wie lange sie bleiben. Wer
+zu langsam ist, verliert nichts: Der Maulwurf zählt nur als entwischt.
+
+Die App hört die Tonhöhe, nicht die Saite. Derselbe Ton an einer anderen Stelle des Griffbretts zählt deshalb auch.
+
+### Tonfolge
+
+Die App spielt einen Ton vor, du spielst ihn nach. Nach jeder richtigen Runde kommt ein Ton dazu, bis die Folge die
+unter *Töne* eingestellte Länge hat. Nach einem Fehler hörst du dieselbe Folge noch einmal; *Nochmal anhören* geht auch
+ohne Fehler. Die Oktave muss stimmen.
+
+| Modus | Anzeige |
+|---|---|
+| Einfach | jeder vorgespielte Ton mit Griffstelle auf dem Griffbrett |
+| Fortgeschritten | Töne, die du dreimal richtig gespielt hast, werden nicht mehr angezeigt (nach einem Fehler wieder) |
+| Profi | nichts, nur nach Gehör; auch Töne mit ♯/♭ |
+
+Unter *Anzeige* wählst du *Nur Noten*, *Noten + Tabulatur* oder *Nur Tabulatur*. Während du nachspielst, stehen für die
+noch fehlenden Töne Fragezeichen. Die Töne kommen aus deinem Übungsbereich (Seite *Üben* → *Übungsbereich & Stimmung*)
+und klingen über den Soundfont der Liedwiedergabe. Spielst du über ein Mikrofon, nimm Kopfhörer.
 
 ## 8. Nachanalyse und Review
 
@@ -500,7 +536,7 @@ Erkennungsfehler melden: *Diagnose-Aufnahme* einschalten, den Fehler nachspielen
 Diagnose-Aufnahmen liegen unter `Dokumente\Fretboard Trainer\Diagnose`.
 
 **Versionen** haben die Form **VV.BB.II**: VV = öffentliche Versionen, BB = Beta-Versionen, II = interne Versionen.
-00.00.07 ist die siebte interne Version. Die Version steht oben rechts in der App.
+00.00.08 ist die achte interne Version. Die Version steht oben rechts in der App.
 
 **Vollbild**: *Alt+Enter* oder der Knopf ⛶ oben rechts schaltet auf Vollbild ohne Fensterleiste und wieder zurück. Im
 Vollbild und bei maximiertem Fenster nutzt die App die ganze Breite – die Noten zeigen dann mehr Takte je Zeile.

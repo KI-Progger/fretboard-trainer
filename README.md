@@ -4,13 +4,17 @@ Desktop-Anwendung zum Trainieren des Notenlesens auf Saiteninstrumenten. Das Ins
 
 Die vollständige Spezifikation steht in [SPEC.md](SPEC.md).
 
-**Stand:** Version **00.00.07** (siebte interne Version, mit ASIO® und bauteilgenauen Pedalschaltungen) – alle Phasen 1–9 der SPEC umgesetzt: Audio, Tonerkennung, Stimmgerät, Kalibrierung, Üben (Zufall, Tonleitern, Lieder), getaktete Modi, Statistik, Akkorde und Hammer-on/Pull-off, Song-Modus mit Wiedergabe, Spielmodus Rhythmus, Aufnahme mit Nachanalyse und Review, Effekte und VST3-Plugins, Aufnahme als Audio-, Guitar-Pro- und MIDI-Ausgabe; läuft unter Windows, Linux und macOS.
+**Stand:** Version **00.00.08** (achte interne Version, mit Übungstimer und Spielen) – alle Phasen 1–9 der SPEC umgesetzt: Audio, Tonerkennung, Stimmgerät, Kalibrierung, Üben (Zufall, Tonleitern, Lieder), getaktete Modi, Statistik, Akkorde und Hammer-on/Pull-off, Song-Modus mit Wiedergabe, Spielmodus Rhythmus, Aufnahme mit Nachanalyse und Review, Effekte und VST3-Plugins, Aufnahme als Audio-, Guitar-Pro- und MIDI-Ausgabe; läuft unter Windows, Linux und macOS.
 
 Für Anwender: [ANLEITUNG.md](ANLEITUNG.md). Kurse erstellen: [MODULE.md](MODULE.md). Effektgeräte erstellen: [EFFEKTGERAETE.md](EFFEKTGERAETE.md). Zum Testen: [TESTPROTOKOLL.md](TESTPROTOKOLL.md).
 
 **Kurse (Module):** Seite *Kurse* – Übungsreihen aus Ordnern (Standard `Dokumente\Fretboard Trainer\Module`, weitere
 Ordner frei hinzufügbar). Ein Kurs ist ein Ordner mit `module.json` und Übungsdateien (Guitar Pro oder alphaTex);
 Fortschritt je Übung in der Statistik (Quelle `course`). Format: [MODULE.md](MODULE.md).
+
+**Spiele:** Seite *Spiele* – *Maulwurf-Alarm* (Maulwürfe auf dem Griffbrett durch den passenden Ton treffen) und
+*Tonfolge* (vorgespielte Töne nachspielen, die Folge wächst je Runde). **Übungstimer** in der Kopfzeile, läuft auf jeder
+Seite.
 
 **Versionen** haben die Form **VV.BB.II** – VV = öffentliche Releases, BB = Beta-Releases, II = interne Releases. Die
 Version steht in `CMakeLists.txt` (`FT_VERSION_LABEL`, dazu die numerische Form im `project()`-Aufruf) und erscheint in

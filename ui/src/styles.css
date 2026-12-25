@@ -581,8 +581,7 @@ button.danger { background: var(--error); border-color: var(--error); color: #ff
 .record-button.on .record-icon { border-radius: 2px; animation: pulse 1s infinite; }
 .record-button.big { font-size: 15px; padding: 8px 18px; }
 .record-button.big .record-icon { width: 12px; height: 12px; }
-.app-header .record-button { margin-left: auto; padding: 3px 10px; font-size: 12px; }
-.badge + .record-button { margin-left: 8px; }
+.app-header .record-button { margin-left: 8px; padding: 3px 10px; font-size: 12px; }
 .app-header .record-button + .fullscreen-button { margin-left: 8px; }
 .fullscreen-button { padding: 2px 8px; font-size: 14px; line-height: 1.2; }
 .fullscreen-button + .lang-select { margin-left: 8px; }
@@ -644,3 +643,61 @@ button.danger { background: var(--error); border-color: var(--error); color: #ff
 .update-banner { border-left: 3px solid var(--accent); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .update-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
 p.update-actions { margin-left: 0; }
+/* Übungstimer */
+.timer { position: relative; margin-left: auto; }
+.badge + .timer { margin-left: 8px; }
+.timer-button { padding: 3px 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.timer-button.running { border-color: var(--accent); color: var(--accent); }
+.timer-panel {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; padding: 12px; width: max-content;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.timer-left { font-size: 34px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+.timer-panel .presets { flex-wrap: nowrap; }
+.timer-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.timer-panel .presets + .timer-actions { margin-top: 10px; }
+.timer-panel input {
+  width: 64px; font: inherit; color: var(--text); background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px;
+}
+.timer-banner { font-size: 16px; position: sticky; top: 8px; z-index: 10; } /* auch bei gescrollter Seite sichtbar */
+
+/* Spiele */
+.game-setting { display: flex; align-items: center; gap: 8px; color: var(--text-dim); }
+.mole-stage { position: relative; width: 100%; display: flex; justify-content: center; }
+.mole-board { width: 100%; height: auto; max-height: 60vh; display: block; }
+.mole-overlay {
+  position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; padding: 14px 34px; border-radius: 14px;
+  display: flex; flex-direction: column; align-items: center; font-size: 18px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1px solid var(--accent);
+}
+.mole-overlay strong { font-size: 30px; color: var(--accent); }
+.mole-hole { fill: #120d08; }
+.mole-rim { fill: #5b4227; }
+.mole-body { fill: #8a6244; stroke: #4d3422; stroke-width: 1.5; }
+.mole-snout { fill: #c79a76; }
+.mole-eye { fill: #17110c; }
+.mole-nose { fill: #e86f7f; }
+.mole-teeth { fill: #fff; }
+.mole-dizzy { fill: none; stroke: #17110c; stroke-width: 1.8; stroke-linecap: round; }
+.hammer-handle { fill: #d9a45b; }
+.hammer-head { fill: #c9343f; stroke: #7e1a22; stroke-width: 1.5; }
+.mole-up { transform-origin: 0 14px; animation: mole-up 180ms ease-out; }
+.mole-squash { transform-origin: 0 14px; animation: mole-squash 700ms ease-in forwards; }
+.mole-hammer { transform-origin: 46px -17px; animation: mole-hammer 700ms ease-in forwards; }
+@keyframes mole-up { from { transform: scaleY(0); } }
+@keyframes mole-squash { 0%, 14% { transform: none; } 24%, 65% { transform: scale(1.25, 0.4); } 100% { transform: scale(1, 0); } }
+@keyframes mole-hammer {
+  0% { transform: rotate(70deg); } 18% { transform: rotate(-14deg); } 30%, 65% { transform: rotate(-8deg); opacity: 1; }
+  100% { transform: rotate(40deg); opacity: 0; }
+}
+.sequence-stage { gap: 6px; }
+.sequence-stage .staff { max-width: 560px; }
+.sequence-stage .fretboard { max-width: 520px; margin-top: 8px; }
+.sequence-status { font-size: 20px; font-weight: 600; min-height: 28px; }
+.hidden-note, .hidden-note text { fill: var(--text-dim); font-weight: 700; }
+.staff-note.hidden-note.current { fill: var(--accent); opacity: 1; }
+.tab-note rect { fill: var(--surface); }
+.tab-note text { fill: var(--text); font-size: 17px; font-weight: 600; font-family: inherit; }
+.tab-note.hidden-note text { opacity: 0.4; }
+.tab-note.current text { fill: var(--accent); opacity: 1; }

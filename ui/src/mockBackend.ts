@@ -71,6 +71,8 @@ export function createMockBackend(): JuceBackend {
   if (typeof window !== "undefined") {
     (window as any).__mockMidi = (type: string, number: number, value = 127, channel = 1) =>
       mockMidi && emit("midiIn", { type, channel, number, value });
+    // Vorschau: window.__mockNote(43) simuliert einen angeschlagenen Ton
+    (window as any).__mockNote = (midi: number) => emit("note", { midi, cents: 0, timeMs: performance.now(), onsetType: "pick" });
     (window as any).__mockPlug = (device: string) => {
       mockPendingDevice = device;
       emit("audioDevice", { state: "deviceDetected", device, firstUse: true });
