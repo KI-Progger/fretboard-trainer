@@ -557,7 +557,7 @@ juce::WebBrowserComponent::Options Bridge::registerFunctions (juce::WebBrowserCo
         {
             // nur Installer und Release-Seite dieses Projekts auf GitHub (Adresse kommt von der GitHub-API)
             const auto url = arg (args, 0).toString();
-            const juce::String releases ("https://github.com/The-Real-G-Evil/fretboard-trainer/releases");
+            const juce::String releases ("https://github.com/KI-Progger/fretboard-trainer/releases");
             const auto rest = url.substring (releases.length());
             const bool allowed = url.startsWith (releases)
                 && rest.containsOnly ("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/._-")

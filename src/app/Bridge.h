@@ -66,7 +66,7 @@ class Settings;
       openSupportPage()                    -> bool  Unterstuetzen-Seite (Buy Me a Coffee) im Browser oeffnen
       toggleFullscreen()                   -> bool  Vollbild ohne Fensterleiste an/aus (registriert MainComponent)
       openDownload(url)                    -> bool  Installer/Release-Seite des Projekts auf GitHub im Browser oeffnen
-                                              (nur https://github.com/The-Real-G-Evil/fretboard-trainer/releases...)
+                                              (nur https://github.com/KI-Progger/fretboard-trainer/releases...)
       getCourseProgress()                  -> { progress: [{ key, sessions, bestRate, lastPracticed }] }
 
       VST3-Plugins im Mithoer-Weg (nach den eigenen Effekten):

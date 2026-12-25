@@ -85,12 +85,12 @@ jobs:
           Package: fretboard-trainer
           Version: $debver
           Architecture: amd64
-          Maintainer: The-Real-G-Evil <101937069+The-Real-G-Evil@users.noreply.github.com>
+          Maintainer: KI-Progger <101937069+KI-Progger@users.noreply.github.com>
           Depends: $deps
           Recommends: libjack-jackd2-0 | libjack0
           Section: sound
           Priority: optional
-          Homepage: https://github.com/The-Real-G-Evil/fretboard-trainer
+          Homepage: https://github.com/KI-Progger/fretboard-trainer
           Description: Griffbrett, Noten und Timing ueben (Gitarre, Bass, Streicher)
            Erkennt die gespielten Toene ueber das Audio-Interface und bewertet Tonhoehe und Timing.
           EOF

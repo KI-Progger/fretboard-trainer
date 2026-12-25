@@ -4,8 +4,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 
-const RELEASES_API = "https://api.github.com/repos/The-Real-G-Evil/fretboard-trainer/releases?per_page=1";
-export const RELEASES_PAGE = "https://github.com/The-Real-G-Evil/fretboard-trainer/releases";
+const RELEASES_API = "https://api.github.com/repos/KI-Progger/fretboard-trainer/releases?per_page=1";
+export const RELEASES_PAGE = "https://github.com/KI-Progger/fretboard-trainer/releases";
 
 export interface UpdateInfo {
   latest: string; // z. B. "00.00.05"
