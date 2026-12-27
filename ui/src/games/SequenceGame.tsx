@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, noteName } from "../api";
 import { Fretboard } from "../calibration/Fretboard";
 import { Staff, type StaffNote } from "../components/Staff";
@@ -7,6 +7,7 @@ import { t, tKey } from "../i18n";
 import { clefById, spell } from "../music/notation";
 import { ignoredNote, LevelReference, playableRange } from "../practice/engine";
 import type { InstrumentPractice } from "../practice/settings";
+import { useNoteContext } from "../noteControl/noteControl";
 import { continueSequence, heardSequence, isShown, KNOWN_AFTER, LENGTHS, playSequence, PPQ, replaySequence, sequenceSong, startSequence, tonePool,
          type Notation, type SequenceMode, type SequenceSettings, type SequenceState } from "./sequence";
 import { TabLine } from "./TabLine";
@@ -21,12 +22,12 @@ const SPACING = 3.2;
 
 type Message = { ok: boolean; text: string } | null;
 
-export function SequenceGame({ instrument, practice, settings, onSettingsChange, picker }: {
+export function SequenceGame({ instrument, practice, settings, onSettingsChange, onRunningChange }: {
   instrument: Instrument; // in der eingestellten Stimmung
   practice: InstrumentPractice; // Übungsbereich und Schlüssel
   settings: SequenceSettings;
   onSettingsChange: (s: SequenceSettings) => void;
-  picker: ReactNode;
+  onRunningChange: (running: boolean) => void;
 }) {
   const [game, setGame] = useState<SequenceState | null>(null);
   const [sounding, setSounding] = useState(-1); // Vorspielen: Index des klingenden Tons
@@ -38,6 +39,7 @@ export function SequenceGame({ instrument, practice, settings, onSettingsChange,
   const pool = useMemo(() => tonePool(instrument, { strings, frets }, mode), [instrument, mode, strings.join(), frets.join()]);
   const running = game !== null && game.phase !== "finished";
   const phase = game?.phase;
+  useEffect(() => onRunningChange(running), [running]);
 
   const show = (next: SequenceState | null) => {
     ref.current = next;
@@ -127,6 +129,8 @@ export function SequenceGame({ instrument, practice, settings, onSettingsChange,
   useEffect(() => void api.setExpectedNotes(expected === null ? [] : [expected]), [expected]);
   useEffect(() => () => void api.setExpectedNotes([]), []);
 
+  useNoteContext(running ? { pitches: [...new Set(pool.map((x) => x.midi))], playing: true } : null);
+
   // Sichtbar ist, was schon erklungen bzw. richtig nachgespielt ist – der Rest bleibt ein Fragezeichen
   const reached = !game ? 0 : game.phase === "listen" ? sounding + 1 : game.pos;
   const visible = game?.seq.map((x, i) => (i < reached && isShown(game, mode, x.midi) ? x : null)) ?? [];
@@ -148,9 +152,21 @@ export function SequenceGame({ instrument, practice, settings, onSettingsChange,
 
   return (
     <>
-      <section className="card wide-card">
+      <section className="card wide-card game-card">
+        <h2>{t("Tonfolge")}</h2>
+        {!game && (
+          <div className="game-intro">
+            <p>{t("Hör zu und spiel nach: Nach jeder richtigen Runde kommt ein Ton dazu, bis die Folge {n} Töne hat.", { n: length })}</p>
+            <p>
+              {mode === "easy" ? t("Einfach: Noten und Griffstelle der vorgespielten Töne werden angezeigt.")
+                : mode === "advanced" ? t("Fortgeschritten: Töne, die du {n}-mal richtig gespielt hast, werden nicht mehr angezeigt. Nach einem Fehler erscheint der Ton wieder.", { n: KNOWN_AFTER })
+                  : t("Profi: keine Anzeige, nur nach Gehör. Auch Töne mit ♯ und ♭ kommen vor.")}
+            </p>
+            <p className="hint">{t("Die Töne kommen aus deinem Übungsbereich (Seite Üben → Übungsbereich & Stimmung).")}</p>
+            {error && <p className="error">{error}</p>}
+          </div>
+        )}
         <div className="practice-head">
-          {picker}
           {select("mode", t("Modus"), MODES)}
           {select("notation", t("Anzeige"), NOTATIONS)}
           <label className="game-setting">
@@ -163,27 +179,14 @@ export function SequenceGame({ instrument, practice, settings, onSettingsChange,
           <div className="practice-actions">
             {phase === "repeat" && <button onClick={() => show(replaySequence(ref.current!))}>{t("Nochmal anhören")}</button>}
             {running
-              ? <button onClick={() => show(null)}>{t("Beenden")}</button>
+              ? <button data-note-role="stop" onClick={() => show(null)}>{t("Beenden")}</button>
               : <button className="primary" onClick={start}>{game ? t("Nochmal") : t("Start")}</button>}
           </div>
         </div>
       </section>
 
-      <section className="card wide-card practice-stage sequence-stage">
-        {!game && (
-          <div className="practice-idle">
-            <p>{t("Hör zu und spiel nach: Nach jeder richtigen Runde kommt ein Ton dazu, bis die Folge {n} Töne hat.", { n: length })}</p>
-            <p>
-              {mode === "easy" ? t("Einfach: Noten und Griffstelle der vorgespielten Töne werden angezeigt.")
-                : mode === "advanced" ? t("Fortgeschritten: Töne, die du {n}-mal richtig gespielt hast, werden nicht mehr angezeigt. Nach einem Fehler erscheint der Ton wieder.", { n: KNOWN_AFTER })
-                  : t("Profi: keine Anzeige, nur nach Gehör. Auch Töne mit ♯ und ♭ kommen vor.")}
-            </p>
-            <p className="hint">{t("Die Töne kommen aus deinem Übungsbereich (Seite Üben → Übungsbereich & Stimmung).")}</p>
-            {error && <p className="error">{error}</p>}
-          </div>
-        )}
-        {game && (
-          <>
+      {game && (
+        <section className="card wide-card practice-stage sequence-stage">
             <div className="sequence-status" role="status">
               {phase === "listen" ? t("Hör zu …")
                 : phase === "repeat" ? t("Du bist dran: Ton {n} von {total}", { n: game.pos + 1, total: game.seq.length })
@@ -206,9 +209,8 @@ export function SequenceGame({ instrument, practice, settings, onSettingsChange,
                            fretCount={Math.max(5, frets[1])} activeFrets={frets} activeStrings={strings} />
               </>
             )}
-          </>
-        )}
-      </section>
+        </section>
+      )}
 
       {game && (
         <section className="card wide-card">

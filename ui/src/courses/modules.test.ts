@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { decodeModules } from "../api";
 import { songOf } from "../song/songPractice";
-import { allExercises, courseSongSettings, exerciseFile, exerciseKey, instrumentMatches, readModule, type CourseModule } from "./modules";
+import { allExercises, browseFolder, courseSongSettings, exerciseFile, exerciseKey, instrumentMatches, readModule, searchModules, type CourseModule } from "./modules";
 
 const manifest = {
   id: "bass-basics",
@@ -64,6 +65,43 @@ describe("Kurse: module.json", () => {
       tempoPercent: 50, ramp: { on: true, target: 150, step: 10 },
     });
     expect(courseSongSettings(s, m, m.lessons[0].exercises[1])).toMatchObject({ track: 1, barFrom: 0, barTo: -1, ramp: { on: false } });
+  });
+
+  it("liest die Kursliste aus Base64 (mit Umlauten)", () => {
+    const data = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({ folders: [], modules: [{ path: m.path, folder: m.folder, manifest }] }))));
+    expect(readModule(decodeModules(data).modules[0])).toEqual(m);
+  });
+
+  it("sucht in Titel, Autor und Beschreibung", () => {
+    const make = (title: string, author: string, description = "") =>
+      readModule({ path: title, folder: "Z:", manifest: { title, author, description, lessons: [] } }) as CourseModule;
+    const all = [make("Motörhead – Ace of Spades", "Schwer"), make("Queen – Killer Queen", "Mittel · Drop D", "Album: Sheer Heart Attack")];
+    const titles = (q: string) => searchModules(all, q).map((x) => x.title);
+    expect(titles("  ")).toHaveLength(2);
+    expect(titles("motorhead ACE")).toEqual([all[0].title]);
+    expect(titles("heart drop")).toEqual([all[1].title]);
+    expect(titles("queen spades")).toEqual([]);
+  });
+
+  it("zeigt Kurse nach Ordnern", () => {
+    const at = (folder: string, ...paths: string[]) => paths.map((p) => ({ folder, path: `${folder}\\${p}` }));
+    const bass = at("Z:\\Bass", "Einzeln", "RS\\1 Leicht\\A", "RS\\1 Leicht\\B", "RS\\2 Mittel\\C", "RS 2\\D");
+    const top = browseFolder(bass, null); // nur ein Kursordner: gleich hinein
+    expect(top.at).toBe("Z:\\Bass");
+    expect(top.here.map((i) => i.path)).toEqual(["Z:\\Bass\\Einzeln"]);
+    expect(top.folders.map((f) => [f.path, f.items.length])).toEqual([["Z:\\Bass\\RS", 3], ["Z:\\Bass\\RS 2", 1]]);
+    const easy = browseFolder(bass, "Z:\\Bass\\RS\\1 Leicht");
+    expect(easy.crumbs).toEqual(["Z:\\Bass", "Z:\\Bass\\RS", "Z:\\Bass\\RS\\1 Leicht"]);
+    expect(easy.here).toHaveLength(2);
+    expect(easy.folders).toEqual([]);
+    expect(browseFolder(bass, "Z:\\Bass\\RS").below).toHaveLength(3);
+    expect(browseFolder(bass, "Z:\\Weg").at).toBe("Z:\\Bass"); // Ordner gibt es nicht mehr
+
+    const both = [...bass, ...at("/home/kurse", "x").map((i) => ({ ...i, path: "/home/kurse/x" }))];
+    expect(browseFolder(both, null)).toMatchObject({ at: null, here: [], folders: [{ path: "Z:\\Bass" }, { path: "/home/kurse" }] });
+    expect(browseFolder(both, "/home/kurse")).toMatchObject({ crumbs: ["/home/kurse"], here: [{ path: "/home/kurse/x" }] });
+    expect(browseFolder(at("Z:\\", "K").map((i) => ({ ...i, path: "Z:\\K" })), null).here).toHaveLength(1); // ganzes Laufwerk
+    expect(browseFolder([], null)).toMatchObject({ at: null, folders: [], here: [] });
   });
 
   it("meldet ein unlesbares Modul", () => {

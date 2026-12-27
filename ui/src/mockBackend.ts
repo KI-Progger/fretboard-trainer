@@ -29,7 +29,8 @@ export function createMockBackend(): JuceBackend {
   const mockFolders = ["Z:/Vorschau/Module"];
   let mockRecordingFolder = "Z:/Vorschau/Dokumente/Fretboard Trainer/Aufnahmen";
   let mockCapture: { base: string; formats: string[]; startMs: number } | null = null;
-  const mockModules = () => ({
+  // wie der Kern: JSON als Base64
+  const mockModules = () => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({
     folders: mockFolders.map((p, i) => ({ path: p, exists: true, builtin: i === 0 })),
     modules: [{
       path: "Z:/Vorschau/Module/Beispiel", folder: "Z:/Vorschau/Module",
@@ -46,7 +47,7 @@ export function createMockBackend(): JuceBackend {
         ] }],
       },
     }],
-  });
+  }))));
 
   const state = {
     version: "00.00.06",
@@ -66,13 +67,17 @@ export function createMockBackend(): JuceBackend {
   };
 
   let mockRun = 0;
+  let mockFretboard = false;
   let mockPendingDevice = "";
   let mockMidi = "";
   if (typeof window !== "undefined") {
     (window as any).__mockMidi = (type: string, number: number, value = 127, channel = 1) =>
       mockMidi && emit("midiIn", { type, channel, number, value });
-    // Vorschau: window.__mockNote(43) simuliert einen angeschlagenen Ton
-    (window as any).__mockNote = (midi: number) => emit("note", { midi, cents: 0, timeMs: performance.now(), onsetType: "pick" });
+    // Vorschau: window.__mockNote(43) simuliert einen angeschlagenen Ton, der nach ringMs verstummt (Infinity: klingt weiter)
+    (window as any).__mockNote = (midi: number, ringMs = 60) => {
+      emit("note", { midi, cents: 0, timeMs: performance.now(), onsetType: "pick" });
+      if (Number.isFinite(ringMs)) setTimeout(() => emit("noteOff", { timeMs: performance.now() }), ringMs);
+    };
     (window as any).__mockPlug = (device: string) => {
       mockPendingDevice = device;
       emit("audioDevice", { state: "deviceDetected", device, firstUse: true });
@@ -381,6 +386,8 @@ export function createMockBackend(): JuceBackend {
     revealPath: () => true,
     openSupportPage: () => (window.open("https://buymeacoffee.com/german_evil", "_blank"), true),
     openDownload: (url) => (window.open(url, "_blank"), true),
+    toggleFretboard: () => (mockFretboard = !mockFretboard), // Vorschau: ohne Fenster
+    updateFretboard: () => undefined,
     toggleFullscreen: async () => {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen().catch(() => undefined);
@@ -470,14 +477,15 @@ export function createMockBackend(): JuceBackend {
     t += 1 / 30;
     const sinceHit = t % 1.5;
     const index = Math.floor(t / 1.5);
-    if (sinceHit >= 1.0 && offSent !== index) {
+    if (sinceHit >= 1.0 && offSent !== index && !(globalThis as any).__mockQuiet) {
       offSent = index;
       emit("noteOff", { timeMs: (index * 1.5 + 1.0) * 1000 });
     }
     if (index !== hit) {
       hit = index;
       detune = Math.random() * 40 - 20;
-      emit("note", { midi: strings[index % 6], cents: detune, timeMs: t * 1000, onsetType: index % 4 === 3 ? "legato" : "pick" });
+      // window.__mockQuiet = true: keine selbst gespielten Töne (sonst drücken sie bei Notensteuerung Buttons)
+      if (!(globalThis as any).__mockQuiet) emit("note", { midi: strings[index % 6], cents: detune, timeMs: t * 1000, onsetType: index % 4 === 3 ? "legato" : "pick" });
     }
 
     const noise = -62 + Math.random() * 4;

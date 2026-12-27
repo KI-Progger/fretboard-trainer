@@ -1,6 +1,6 @@
 # Testprotokoll Fretboard Trainer
 
-Stand: Version **00.00.08** (Phasen 1–9, mit ASIO). Getestet wird die mit dem Installer installierte App.
+Stand: Version **00.00.09** (Phasen 1–9, mit ASIO). Getestet wird die mit dem Installer installierte App.
 
 ## So wird das Protokoll benutzt
 
@@ -31,11 +31,11 @@ Stand: Version **00.00.08** (Phasen 1–9, mit ASIO). Getestet wird die mit dem 
 ## 0. Installation
 
 ### T-0.1 Installieren (A)
-1. `FretboardTrainer-00.00.08-Setup.exe` starten (SmartScreen-Hinweis: *Weitere Informationen* → *Trotzdem ausführen*).
+1. `FretboardTrainer-00.00.09-Setup.exe` starten (SmartScreen-Hinweis: *Weitere Informationen* → *Trotzdem ausführen*).
 2. Assistent durchlaufen, Desktop-Verknüpfung anhaken, am Ende *Fretboard Trainer starten*.
 
 Erwartet: Installation ohne Administratorrechte; Startmenü-Einträge *Fretboard Trainer* und *Anleitung*; App startet,
-oben rechts steht **v00.00.08**.
+oben rechts steht **v00.00.09**.
 
 - [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
 
@@ -55,7 +55,7 @@ Erwartet: Einstellungen und Statistik aus `%APPDATA%\FretboardTrainer` werden we
 - [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
 
 ### T-0.4 macOS (B)
-1. `FretboardTrainer-00.00.08-macos.dmg` öffnen, *Fretboard Trainer* auf *Programme* ziehen.
+1. `FretboardTrainer-00.00.09-macos.dmg` öffnen, *Fretboard Trainer* auf *Programme* ziehen.
 2. Erster Start per Rechtsklick → *Öffnen* (ab macOS 15: *Datenschutz & Sicherheit → Trotzdem öffnen*).
 3. Mikrofon-Zugriff erlauben, unter *Audio & Erkennung* das Audio-Interface (CoreAudio) wählen und spielen.
 4. Eine Aufnahme als MP3 erstellen.
@@ -66,7 +66,7 @@ Erlaubnis kommt das Signal an und Töne werden erkannt; die MP3-Datei lässt sic
 - [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
 
 ### T-0.5 Linux (B)
-1. `sudo apt install ./FretboardTrainer-00.00.08-linux-amd64.deb`.
+1. `sudo apt install ./FretboardTrainer-00.00.09-linux-amd64.deb`.
 2. Über das Startmenü und im Terminal mit `fretboard-trainer` starten.
 3. Unter *Audio & Erkennung* ALSA bzw. JACK wählen, spielen, eine Aufnahme als MP3 erstellen.
 
@@ -349,8 +349,8 @@ Erwartet: fünf Stufen, die letzte heißt *Hammer-ons und Pull-offs*; *Rhythmus*
 - [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
 
 ### T-6.5 Kurse (A)
-1. Seite *Kurse* → *Ordner hinzufügen …* → einen Ordner mit Kursen wählen.
-2. Kurs anklicken, bei einer Übung *Üben*; auf der Anleitungsseite *Weiter ▶*; auf der Übungsseite *Nächste ▶* und
+1. *Einstellungen → Kursordner* → *Ordner hinzufügen …* → einen Ordner mit Kursen wählen.
+2. Seite *Kurse*: durch die Ordner klicken, Kurs anklicken, bei einer Übung *Üben*; auf der Anleitungsseite *Weiter ▶*; auf der Übungsseite *Nächste ▶* und
    *Kursübersicht* benutzen.
 3. Eine Übung mit mindestens 90 % abschließen, zurück zur Kursübersicht; App neu starten.
 
@@ -373,7 +373,7 @@ Liedausschnitt nur dessen Taktbereich; jede Übung zeigt die Anleitungsseite jed
 - [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
 
 ### T-6.6 Eigenen Kurs erstellen (B)
-1. Nach `MODULE.md` einen kleinen Kurs mit einer alphaTex-Übung im Standardordner anlegen, *Neu einlesen*.
+1. Nach `MODULE.md` einen kleinen Kurs mit einer alphaTex-Übung im Standardordner anlegen, Seite *Kurse* öffnen.
 2. In der `module.json` absichtlich einen Fehler einbauen (z. B. Datei `../x.tex`).
 
 Erwartet: Kurs erscheint und lässt sich üben; der Fehler wird unter *Hinweise zur module.json* gemeldet, der Rest bleibt nutzbar.
@@ -386,6 +386,18 @@ Erwartet: Kurs erscheint und lässt sich üben; der Fehler wird unter *Hinweise 
 
 Erwartet: Restzeit läuft auf jeder Seite weiter, Pause hält sie an; am Ende Hinweis und Signalton, der Durchgang läuft
 weiter; die gewählte Zeit ist nach dem Neustart noch eingestellt.
+
+- [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
+
+### T-6.7a Übungstimer an die Übung gebunden (A)
+1. *Timer* → Haken *Mit der Übung starten und beenden*, 1 Minute; auf *Üben* eine Übung mit Zufallsnoten starten und
+   die Zeit ablaufen lassen.
+2. Ein kurzes Lied ohne *Wiederholen*: *Wiedergabe*, zwischendurch *Pause* und weiter, Zeit ablaufen lassen.
+3. Übung über den Timer starten (*Übung starten*) und vorzeitig beenden.
+
+Erwartet: Timer und Übung starten zusammen (Lied: mit der Wiedergabe), das Lied wiederholt sich bis zum Ablauf, *Pause*
+hält beide an; nach Ablauf endet die Übung mit Hinweis, Signalton und Nachanalyse; vorzeitiges Beenden beendet auch den
+Timer; der Haken bleibt nach dem Neustart gesetzt.
 
 - [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
 
@@ -406,6 +418,31 @@ räumt alle ab; je Level ein Bund mehr (4, 5, 6), danach *Alle Level geschafft!*
 Erwartet: Töne klingen in der richtigen Oktave und im Klang des Instruments; je Runde ein Ton mehr; nach einem Fehler
 dieselbe Folge noch einmal; *Einfach* zeigt jeden Ton mit Griffstelle, *Fortgeschritten* blendet dreimal richtig
 gespielte Töne aus, *Profi* zeigt nichts; der Ausklang des Vorspielens zählt nicht als gespielter Ton.
+
+- [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
+
+### T-6.9a Griffbrett-Fenster (A)
+1. *Griffbrett* in der Kopfzeile klicken, Fenster verschieben und größer ziehen, einzelne Töne spielen.
+2. Stimmung, Instrument und Sprache wechseln; Fenster über den Button und über das Schließkreuz schließen und wieder öffnen.
+
+Erwartet: alle Töne mit Oktave, der klingende Ton leuchtet an allen Griffstellen; Beschriftung folgt Instrument, Stimmung
+und Sprache; das Fenster bleibt im Vordergrund und öffnet an der letzten Stelle.
+
+- [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
+
+### T-6.10 Notensteuerung (A)
+1. *♪ Notensteuerung* einschalten; Reiter und Schalter mit den angezeigten Noten bedienen, auch eine Folge aus zwei Noten.
+2. Übung mit Zufallsnoten und ein Lied mit dem ersten Ton starten, eine Weile spielen (auch falsche Töne), mit der
+   angezeigten Note beenden.
+3. Stimmgerät öffnen: Saiten stimmen, 12. und 24. Bund prüfen, dann mit einer angezeigten Zweierfolge die Seite wechseln.
+   Auf *Effekte* dasselbe mit dem Signal ◆ und einer Note.
+4. Einen Button wählen, nach dem wieder ein Button dieselbe Note trägt (z. B. *Start* und *Wiedergabe* beim Lied): Ton
+   lange klingen lassen, dann abdämpfen und neu anschlagen.
+5. Mehrere Seiten und eine Kursübung öffnen, mit *← Zurück* schrittweise zurückgehen.
+
+Erwartet: jeder Button zeigt seine Note; die Übung startet mit dem ersten Ton und endet nur mit ihrer Endnote, die nicht
+als Fehler zählt; beim Stimmen löst nichts aus, die Zweierfolge bzw. Signal und Note schon;
+ein Anschlag drückt nur einen Button, der nächste zählt erst nach einer Tonpause; *Zurück* zeigt jeweils die vorige Ansicht.
 
 - [ ] OK  [ ] Fehler  [ ] n. g. — Notiz:
 

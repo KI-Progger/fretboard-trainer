@@ -5,7 +5,7 @@ import { Staff } from "../components/Staff";
 import type { Instrument } from "../instruments";
 import { clefById } from "../music/notation";
 import { DIFFICULTIES, difficultyById, type Difficulty } from "./engine";
-import { candidatePitches, randomSource, sequenceSource, weighted, type Random, type Target } from "./generator";
+import { candidatePitches, randomSource, sequenceSource, targetMidis, weighted, type Random, type Target, type TargetSource } from "./generator";
 import { SongPanel, useSong } from "./SongPanel";
 import { ScalePanel, type ScaleSettings } from "./ScalePanel";
 import { scaleById, scaleLabel, scalePositions, scaleRandomSource, scaleTargets } from "../music/scales";
@@ -27,6 +27,8 @@ import { MODE_CHOICES, modeAvailable, playMode, TOLERANCE_CHOICES, type ModeChoi
 import { WaitRun } from "./WaitRun";
 import { latestReview, onReview, percent, type ReviewState } from "./review";
 import { ReviewView } from "./ReviewView";
+import { timer } from "../timer/timer";
+import { useNoteContext } from "../noteControl/noteControl";
 import { t, tCore } from "../i18n";
 
 /** Stufe „Hammer-ons und Pull-offs“: so oft folgt auf eine angeschlagene Note eine gebundene (Hammer-on/Pull-off). */
@@ -80,6 +82,9 @@ export function PracticePage({
   const [run, setRun] = useState(0); // 0 = keine Übung; jeder Start bekommt eine neue Nummer
   const [random, setRandom] = useState<Random>(() => () => Math.random());
   const [showSettings, setShowSettings] = useState(false);
+  // Übungstimer mit Haken: Der Durchgang läuft, bis die Zeit um ist – Lied und Tonleiter beginnen dafür von vorn
+  const [linkedRun, setLinkedRun] = useState(false);
+  const [playRequest, setPlayRequest] = useState(0); // erhöht = Wiedergabe sofort starten (Start über den Timer)
 
   const level = difficultyById(difficulty);
   const clef = clefById(practice.clef);
@@ -133,12 +138,19 @@ export function PracticePage({
   const scaleName = fromScale ? scaleLabel(scale.root, scaleType) : undefined;
 
   const pitches = fromSong ? songPitches : fromScale ? scalePos : randomPitches;
-  const source = useMemo(
-    () => (fromSong ? sequenceSource(fromSongTargets?.targets ?? [], song.loop)
-         : fromScale ? (scaleOrdered ? sequenceSource(scaleSeq, scale.loop) : scaleRandomSource(pitches, random, scale.root, scaleType))
+  const baseSource = useMemo(
+    () => (fromSong ? sequenceSource(fromSongTargets?.targets ?? [], song.loop || linkedRun)
+         : fromScale ? (scaleOrdered ? (linkedRun && !scale.loop
+             ? sequenceSource(scaleTargets(scalePos, scale.root, scaleType, scale.octaves, scale.order, true), true)
+             : sequenceSource(scaleSeq, scale.loop)) : scaleRandomSource(pitches, random, scale.root, scaleType))
          : randomSource(pitches, random, level.legato ? LEGATO_CHANCE : 0)),
-    [fromSong, fromSongTargets, song.loop, fromScale, scaleOrdered, scaleSeq, scale.loop, scale.root, scaleType, pitches, random, level.legato],
+    [fromSong, fromSongTargets, song.loop, fromScale, scaleOrdered, scaleSeq, scale.loop, scale.root, scaleType, pitches, random, level.legato, linkedRun],
   );
+  // Der erste Ton steht schon vor dem Start fest: Mit ihm startet die Notensteuerung die Übung
+  const nextFirst = useMemo(() => (run ? null : baseSource(null)), [baseSource, run]);
+  const first = useRef<Target | null>(null);
+  const source = useMemo<TargetSource>(
+    () => (previous) => (previous === null && first.current ? first.current : baseSource(previous)), [baseSource]);
   const canStart = pitches.size > 0 && !(fromScale && scaleOrdered && scaleSeq.length === 0);
 
   // Rhythmus: je Durchgang eine neue Übung aus der Notenquelle, gespielt wie ein Lied
@@ -174,7 +186,7 @@ export function PracticePage({
     rhythm.level, rhythm.bars,
     songMode ? null : song.tempoPercent, song.path]);
 
-  const start = async () => {
+  const begin = async (play: boolean) => {
     let r: Random = () => Math.random();
     if (timing.adaptive && !fromSong && !(fromScale && scaleOrdered)) {
       const stats = await api.getStats(tuned.id);
@@ -182,9 +194,13 @@ export function PracticePage({
     }
     setRandom(() => r);
     setNarrowed(null);
+    first.current = nextFirst;
+    setLinkedRun(timer.getLink().minutes !== null);
+    setPlayRequest((n) => (play ? n + 1 : 0));
     setRun((n) => n + 1);
     setShowSettings(false);
   };
+  const start = () => begin(false);
   const setTiming = (patch: Partial<TimingSettings>) => onTimingChange({ ...timing, ...patch });
 
   // Kursübung: gleich loslegen, sobald die Übungsdatei geladen und spielbar ist (je „Weiter“ nur einmal, auch wenn
@@ -195,6 +211,32 @@ export function PracticePage({
     autoStarted = autoStart;
     void start();
   }, [autoStart, readyToStart]);
+
+  // Übungstimer: Übung anmelden, damit der Timer sie starten und nach Ablauf beenden kann. Lied und Rhythmus melden
+  // den Start selbst (mit der Wiedergabe), sonst zählt der Beginn des Durchgangs.
+  const playsSong = songMode || rhythmMode;
+  const canRun = canStart && !(songMode && !loaded.song);
+  const startByTimer = useRef(() => {});
+  startByTimer.current = () => {
+    if (run && playsSong) setPlayRequest((n) => n + 1);
+    else void begin(true);
+  };
+  useEffect(() => {
+    if (!canRun) return;
+    timer.setExercise({ start: () => startByTimer.current(), stop: () => setRun(0) });
+    return () => timer.setExercise(null);
+  }, [canRun]);
+  // Notensteuerung: Töne der Übung; bei Lied und Rhythmus meldet sie der laufende Durchgang selbst
+  useNoteContext(run && playsSong ? null : {
+    first: nextFirst ? Math.min(...targetMidis(nextFirst)) : undefined,
+    pitches: [...new Set([...pitches.values()].flat().flatMap(targetMidis))],
+    playing: run > 0,
+  });
+  useEffect(() => {
+    if (!run) return;
+    if (!playsSong) timer.exerciseStarted();
+    return () => timer.exerciseEnded();
+  }, [run]);
 
   // Lautstärke-Fenster nach einem guten Durchgang automatisch enger (aktuelle Einstellungen, nicht die beim Start)
   const timingRef = useRef(timing);
@@ -266,8 +308,8 @@ export function PracticePage({
             <span className="hint">{tuned.name} · {t(clef.name)}{songTitle ? ` · ${songTitle}` : ""}{scaleName ? ` · ${scaleName}` : ""}</span>
             <div className="practice-actions">
               <button onClick={() => setShowSettings((v) => !v)} aria-expanded={showSettings}>{t("Übungsbereich & Stimmung")}</button>
-              {run ? <button onClick={() => setRun(0)}>{t("Beenden")}</button>
-                   : <button className="primary" onClick={start} disabled={!canStart || (songMode && !loaded.song)}>{t("Start")}</button>}
+              {run ? <button data-note-role={playsSong ? undefined : "stop"} onClick={() => setRun(0)}>{t("Beenden")}</button>
+                   : <button className="primary" data-note-role="start" onClick={start} disabled={!canStart || (songMode && !loaded.song)}>{t("Start")}</button>}
             </div>
 
             <div className="practice-timing">
@@ -499,7 +541,7 @@ export function PracticePage({
                 {t("Nach vier Schlägen Vorzähler fällt jede Note auf einen Schlag ({tempo}, {bpm} BPM). Gewertet wird innerhalb von ±¼ Schlag; je genauer, desto mehr Punkte. Die Zeitleiste zeigt, wann die nächste Note fällig ist.", { tempo: t(tempoById(timing.tempo).name), bpm: runTiming.bpm })}
               </p>
             )}
-            <button className="primary" onClick={start} disabled={!canStart || (songMode && !loaded.song)}>{t("Übung starten")}</button>
+            <button className="primary" data-note-role="start" onClick={start} disabled={!canStart || (songMode && !loaded.song)}>{t("Übung starten")}</button>
           </div>
         </section>
       )}
@@ -507,7 +549,7 @@ export function PracticePage({
       {run > 0 && songMode && loaded.song && (
         <SongErrorBoundary key={run}>
           <Suspense fallback={<section className="card wide-card"><p className="hint">{t("Song-Modus wird geladen …")}</p></section>}>
-            <SongRun mode={mode} song={loaded.song} settings={song} tuned={tuned} difficulty={difficulty}
+            <SongRun mode={mode} song={loaded.song} settings={song} tuned={tuned} difficulty={difficulty} playRequest={playRequest}
                      timing={timing} dynamics={dynamics} onSongChange={onSongChange}
                      onVolumeChange={courseKey ? (db) => setTiming({ volumeDb: db }) : undefined}
                      onToleranceChange={(tolerance) => setTiming({ tolerance })}
@@ -521,7 +563,7 @@ export function PracticePage({
       {run > 0 && rhythmMode && rhythmRun && (
         <SongErrorBoundary key={run}>
           <Suspense fallback={<section className="card wide-card"><p className="hint">{t("Rhythmus-Übung wird geladen …")}</p></section>}>
-            <SongRun mode="songPlay" song={rhythmRun.song} settings={rhythmRun.settings} tuned={tuned} difficulty={difficulty}
+            <SongRun mode="songPlay" song={rhythmRun.song} settings={rhythmRun.settings} tuned={tuned} difficulty={difficulty} playRequest={playRequest}
                      timing={timing} dynamics={dynamics} onToleranceChange={(tolerance) => setTiming({ tolerance })}
                      session={{ mode: "rhythm", source: fromScale ? "scale" : "random", gpFile: scaleName }}
                      onSongChange={(s) => {

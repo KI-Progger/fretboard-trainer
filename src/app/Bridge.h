@@ -56,15 +56,18 @@ class Settings;
                                               eigene Effektgeraete (*.json) aus Dokumente/Fretboard Trainer/Effektgeraete
                                               Nur das Mithoeren klingt anders, die Erkennung bleibt trocken.
       Kurse (Module):
-      getModules()                         -> { folders: [{ path, exists, builtin }], modules: [{ path, folder, manifest } |
-                                              { path, folder, error }] }  Module = Unterordner mit module.json in den
+      getModules()                         -> { folders: [{ path, exists, builtin, inside? }], modules: [{ path, folder, manifest } |
+                                              { path, folder, error }] } als Base64-Text (JSON). Module = Ordner mit module.json unterhalb der (bis 6 Ebenen)
                                               Modulordnern (Standard: <Dokumente>/Fretboard Trainer/Module, dazu
-                                              "modules.folders" aus den Oberflaechen-Einstellungen)
+                                              "modules.folders" aus den Oberflaechen-Einstellungen).
+                                              inside = liegt in diesem anderen Modulordner, Kurse stehen dort
       addModuleFolder()                    -> wie getModules | null (abgebrochen); Ordnerauswahl
       removeModuleFolder(path)             -> wie getModules
       revealPath(path)                     Ordner bzw. Datei im Explorer zeigen
       openSupportPage()                    -> bool  Unterstuetzen-Seite (Buy Me a Coffee) im Browser oeffnen
       toggleFullscreen()                   -> bool  Vollbild ohne Fensterleiste an/aus (registriert MainComponent)
+      toggleFretboard(data)                -> bool  Griffbrett-Fenster oeffnen/schliessen (registriert MainComponent)
+      updateFretboard(data)                Beschriftung des offenen Fensters erneuern
       openDownload(url)                    -> bool  Installer/Release-Seite des Projekts auf GitHub im Browser oeffnen
                                               (nur https://github.com/KI-Progger/fretboard-trainer/releases...)
       getCourseProgress()                  -> { progress: [{ key, sessions, bestRate, lastPracticed }] }

@@ -46,10 +46,33 @@ export function formatLeft(ms: number): string {
 
 // --- Laufender Timer der App ---
 
+/** Kopplung an die Übungen (Haken im Timer): Timer und Übung starten und enden zusammen. */
+export interface TimerLink {
+  minutes: number | null; // Übungszeit, wenn gekoppelt; sonst null
+  bound: boolean; // der laufende (bzw. zuletzt abgelaufene) Timer gehört zu einer Übung
+  ready: boolean; // auf der offenen Seite lässt sich eine Übung starten
+}
+
+/** Die Übung auf der offenen Seite (angemeldet von der Übungsseite). */
+export interface LinkedExercise {
+  start: () => void;
+  stop: () => void;
+}
+
 let state = idleTimer();
 let interval: ReturnType<typeof setInterval> | undefined;
 let audio: AudioContext | null = null;
+let link: TimerLink = { minutes: null, bound: false, ready: false };
+let exercise: LinkedExercise | null = null;
 const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((fn) => fn());
+
+function setLink(patch: Partial<TimerLink>) {
+  const next = { ...link, ...patch };
+  if (next.minutes === link.minutes && next.bound === link.bound && next.ready === link.ready) return;
+  link = next;
+  notify();
+}
 
 function set(next: TimerState) {
   const finished = state.phase === "running" && next.phase === "done";
@@ -59,8 +82,11 @@ function set(next: TimerState) {
     clearInterval(interval);
     interval = undefined;
   }
-  if (finished) chime();
-  listeners.forEach((fn) => fn());
+  if (finished) {
+    chime();
+    if (link.bound) exercise?.stop();
+  }
+  notify();
 }
 
 /** Drei kurze Töne über die Standard-Ausgabe des Systems. */
@@ -83,22 +109,49 @@ function chime() {
   }).catch(() => undefined); // ohne Ton bleibt der Hinweis auf dem Bildschirm
 }
 
+function begin(minutes: number, bound: boolean) {
+  // Im Klick anlegen: ohne Nutzeraktion darf die WebView keinen Ton ausgeben
+  try {
+    audio ??= new AudioContext();
+  } catch {
+    audio = null;
+  }
+  setLink({ bound });
+  set(startTimer(minutes, Date.now()));
+}
+
 export const timer = {
   subscribe: (fn: () => void) => {
     listeners.add(fn);
     return () => void listeners.delete(fn);
   },
   get: () => state,
-  start: (minutes: number) => {
-    // Im Klick anlegen: ohne Nutzeraktion darf die WebView keinen Ton ausgeben
-    try {
-      audio ??= new AudioContext();
-    } catch {
-      audio = null;
-    }
-    set(startTimer(minutes, Date.now()));
-  },
+  start: (minutes: number) => begin(minutes, false),
   pause: () => set(pauseTimer(state, Date.now())),
   resume: () => set(resumeTimer(state, Date.now())),
   reset: () => set(idleTimer()),
+
+  getLink: () => link,
+  /** Haken gesetzt: Übungszeit in Minuten, sonst null. */
+  setLinkMinutes: (minutes: number | null) => setLink({ minutes }),
+  /** Übung der offenen Seite an- bzw. abmelden (null: keine startbar). */
+  setExercise: (e: LinkedExercise | null) => {
+    exercise = e;
+    setLink({ ready: e !== null });
+  },
+  startExercise: () => exercise?.start(),
+  stopExercise: () => exercise?.stop(),
+
+  // Meldungen der Übung; ohne Haken bleiben sie ohne Wirkung
+  exerciseStarted: () => {
+    if (link.bound && state.phase === "paused") timer.resume();
+    else if (link.minutes !== null && state.phase !== "running" && state.phase !== "paused") begin(link.minutes, true);
+  },
+  exercisePaused: () => {
+    if (link.bound) timer.pause();
+  },
+  /** Übung vorzeitig beendet: der Timer endet mit (nach Ablauf bleibt der Hinweis stehen). */
+  exerciseEnded: () => {
+    if (link.bound && (state.phase === "running" || state.phase === "paused")) timer.reset();
+  },
 };

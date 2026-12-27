@@ -1,6 +1,6 @@
 # Fretboard Trainer – Anleitung
 
-Version 00.00.08
+Version 00.00.09
 
 Der Fretboard Trainer hilft dir, das Griffbrett zu lernen und Noten zu lesen. Du spielst auf deinem echten Instrument, die
 App hört über dein Audio-Interface zu, erkennt jeden Ton und bewertet Tonhöhe, Oktave und Timing. Geübt wird mit
@@ -17,6 +17,7 @@ Zufallsnoten, Tonleitern oder Liedern aus Guitar-Pro-Dateien, wahlweise mit Wied
 7. [Rhythmus](#7-rhythmus)
 7a. [Kurse](#7a-kurse)
 7b. [Spiele](#7b-spiele)
+7c. [Notensteuerung](#7c-notensteuerung)
 8. [Nachanalyse und Review](#8-nachanalyse-und-review)
 9. [Statistik](#9-statistik)
 10. [Effekte und Plugins](#10-effekte-und-plugins)
@@ -40,7 +41,7 @@ Zufallsnoten, Tonleitern oder Liedern aus Guitar-Pro-Dateien, wahlweise mit Wied
 
 **Installieren unter Windows**
 
-1. `FretboardTrainer-00.00.08-Setup.exe` starten.
+1. `FretboardTrainer-00.00.09-Setup.exe` starten.
 2. Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“ (das Installationsprogramm ist nicht signiert):
    *Weitere Informationen* → *Trotzdem ausführen*.
 3. Dem Assistenten folgen. Die App wird für deinen Benutzer installiert, Administratorrechte sind nicht nötig.
@@ -51,7 +52,7 @@ Aufnahmen bleiben dabei erhalten (siehe [Daten](#13-daten-versionen-lizenz)).
 
 **Installieren unter macOS**
 
-1. `FretboardTrainer-00.00.08-macos.dmg` öffnen und *Fretboard Trainer* auf *Programme* ziehen.
+1. `FretboardTrainer-00.00.09-macos.dmg` öffnen und *Fretboard Trainer* auf *Programme* ziehen.
 2. Die App ist nicht bei Apple beglaubigt. Beim ersten Start deshalb im Finder mit Rechtsklick → *Öffnen* → *Öffnen*
    starten (ab macOS 15: *Systemeinstellungen → Datenschutz & Sicherheit → Trotzdem öffnen*).
 3. Den Zugriff auf das **Mikrofon** erlauben – ohne ihn kommt kein Signal vom Audio-Interface an. Nachträglich:
@@ -59,9 +60,9 @@ Aufnahmen bleiben dabei erhalten (siehe [Daten](#13-daten-versionen-lizenz)).
 
 **Installieren unter Linux**
 
-- Debian/Ubuntu: `sudo apt install ./FretboardTrainer-00.00.08-linux-amd64.deb`, danach im Startmenü *Fretboard
+- Debian/Ubuntu: `sudo apt install ./FretboardTrainer-00.00.09-linux-amd64.deb`, danach im Startmenü *Fretboard
   Trainer* oder `fretboard-trainer` im Terminal.
-- Andere Distributionen: `FretboardTrainer-00.00.08-linux-x86_64.tar.gz` entpacken und im entpackten Ordner
+- Andere Distributionen: `FretboardTrainer-00.00.09-linux-x86_64.tar.gz` entpacken und im entpackten Ordner
   `./fretboard-trainer` starten (oder per Doppelklick).
   Nötig sind WebKitGTK 4.1, GTK 3 und ALSA (für JACK zusätzlich die JACK-Bibliothek).
 
@@ -173,6 +174,10 @@ abziehen). Schlägst du sie trotzdem an, zählt der Ton, aber nur mit halben Pun
   starten*. Der Knopf zeigt die Restzeit; ein Klick darauf hält den Timer an oder beendet ihn. Ist die Zeit um,
   erscheint ein Hinweis und es erklingt ein Signal über die Standard-Ausgabe des Systems. Ein laufender Durchgang wird
   nicht unterbrochen.
+  Mit dem Haken **Mit der Übung starten und beenden** gehören Timer und Übung zusammen (Seiten *Üben* und *Kurse*,
+  nicht bei den Spielen): Startest du die Übung, läuft der Timer los – und umgekehrt. Bei Liedern und Rhythmus zählt
+  der Start der Wiedergabe; *Pause* hält beide an. Lieder und Tonleitern wiederholen sich, bis die Zeit um ist, dann
+  endet die Übung von selbst. Beendest du die Übung vorher oder wechselst die Seite, endet auch der Timer.
 - **Diagnose-Aufnahme**: speichert den Durchgang mit allen erkannten Tönen unter
   `Dokumente\Fretboard Trainer\Diagnose`. Hilfreich, um Erkennungsfehler zu melden.
 
@@ -260,9 +265,14 @@ Metronom, Tempo und *Tempo steigern* wie im Song-Modus).
 
 Seite *Kurse*: Übungsreihen (Kurse), die man aus Ordnern lädt – selbst erstellt oder von anderen weitergegeben.
 
-- **Kursordner**: Der Standardordner ist `Dokumente\Fretboard Trainer\Module`; mit *Ordner hinzufügen …* kommen
-  weitere dazu (z. B. ein Ordner mit eigenen Kursen). *Öffnen* zeigt den Ordner im Explorer, *Neu einlesen* sucht
+- **Kursordner** (*Einstellungen → Kursordner*): Der Standardordner ist `Dokumente\Fretboard Trainer\Module`; mit *Ordner hinzufügen …* kommen
+  weitere dazu (z. B. ein Ordner mit eigenen Kursen). Es genügt, einen Hauptordner zu wählen: Kurse in seinen
+  Unterordnern (bis zu sechs Ebenen) werden mitgefunden. *Öffnen* zeigt den Ordner im Explorer, *Neu einlesen* sucht
   neue Kurse.
+- **Durchklicken**: Unterordner erscheinen als Karten mit 📁. Ein Klick öffnet den Ordner; über die Zeile darüber
+  (z. B. *Bass › Lieder › 1 Leicht*) geht es zurück. Ordner ohne Kurse werden nicht angezeigt.
+- **Suchen**: Das Suchfeld über den Karten durchsucht den geöffneten Ordner samt Unterordnern nach Titel, Autor und
+  Beschreibung; mehrere Wörter müssen alle vorkommen.
 - **Kurs wählen**: Die Karten zeigen Lektionen, Übungen und wie viele davon geschafft sind (mindestens 90 % in einem
   Durchgang).
 - **Anleitung**: Hat eine Übung eine Anleitung (Ziel, worauf du achten sollst, Tipp), lässt sie sich in der Übersicht
@@ -305,6 +315,35 @@ ohne Fehler. Die Oktave muss stimmen.
 Unter *Anzeige* wählst du *Nur Noten*, *Noten + Tabulatur* oder *Nur Tabulatur*. Während du nachspielst, stehen für die
 noch fehlenden Töne Fragezeichen. Die Töne kommen aus deinem Übungsbereich (Seite *Üben* → *Übungsbereich & Stimmung*)
 und klingen über den Soundfont der Liedwiedergabe. Spielst du über ein Mikrofon, nimm Kopfhörer.
+
+## 7c. Notensteuerung
+
+Mit *♪ Notensteuerung* in der Kopfzeile bedienst du die Buttons der App mit dem Instrument. In jedem Button steht dann
+die Note, die ihn drückt, z. B. `A2`. Steht dort eine Folge wie `E2 · G2`, spielst du die Noten nacheinander (höchstens
+4 Sekunden Pause dazwischen); Folgen gibt es, wenn eine Seite mehr Buttons hat als bequeme Noten. Auswahllisten, Haken
+und Schieber bedienst du weiter mit der Maus.
+
+- **Starten:** Übungen und Lieder startest du mit ihrem ersten Ton. Er startet nur und zählt noch nicht als Treffer.
+- **Beenden:** Die Note liegt mindestens drei, wenn möglich fünf Halbtöne neben allen Tönen der Übung. So beendest du
+  sie nicht versehentlich.
+- **Während der Übung** gilt derselbe Abstand für alle anderen Buttons, und sie brauchen immer eine Folge aus mindestens
+  zwei Noten. Ein einzelner verirrter Ton wechselt also nicht die Seite. Bedien-Noten zählen nicht als Fehler.
+- **Pause nach jedem Auslösen:** Hat eine Note einen Button gedrückt, muss der Ton erst verstummen (abdämpfen oder
+  ausklingen lassen), bevor die nächste Note zählt. Ein Anschlag drückt also immer nur einen Button.
+- **Griffbrett:** *Griffbrett* in der Kopfzeile öffnet ein eigenes Fenster mit Name und Oktave aller Töne in deiner
+  Stimmung. Der gerade klingende Ton leuchtet. Das Fenster bleibt im Vordergrund und lässt sich verschieben und in der
+  Größe ändern; derselbe Button schließt es. Es geht auch ohne Notensteuerung.
+- **Zurück:** *← Zurück* oben links geht zur vorigen Ansicht, auch mit der Maus und ohne Notensteuerung.
+- **Stimmgerät:** Leersaiten sowie 12. und 24. Bund bedienen dort nichts, damit du ungestört stimmen und die Intonation
+  prüfen kannst. Jeder Button hat eine Folge aus zwei anderen Noten; beide einzeln anschlagen.
+- **Signal ◆:** Bei Effekten, Kalibrierung und laufender Aufnahme spielst du frei. Dort steht `◆` vor der
+  Note: erst das Signal spielen (steht in der Kopfzeile, z. B. `E2 · E5 · E2`), dann die Note. Dasselbe gilt, wenn eine
+  Übung das ganze Griffbrett nutzt und keine Note genug Abstand hat.
+
+Solange die Notensteuerung an ist, drückt auch freies Spielen auf den übrigen Seiten Buttons. Zum Einspielen
+ausschalten.
+
+---
 
 ## 8. Nachanalyse und Review
 
@@ -536,7 +575,7 @@ Erkennungsfehler melden: *Diagnose-Aufnahme* einschalten, den Fehler nachspielen
 Diagnose-Aufnahmen liegen unter `Dokumente\Fretboard Trainer\Diagnose`.
 
 **Versionen** haben die Form **VV.BB.II**: VV = öffentliche Versionen, BB = Beta-Versionen, II = interne Versionen.
-00.00.08 ist die achte interne Version. Die Version steht oben rechts in der App.
+00.00.09 ist die neunte interne Version. Die Version steht oben rechts in der App.
 
 **Vollbild**: *Alt+Enter* oder der Knopf ⛶ oben rechts schaltet auf Vollbild ohne Fensterleiste und wieder zurück. Im
 Vollbild und bei maximiertem Fenster nutzt die App die ganze Breite – die Noten zeigen dann mehr Takte je Zeile.

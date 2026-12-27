@@ -31,6 +31,9 @@ import { dynamicsFactor } from "./dynamics";
 import { DynamicsStats, LevelBadge, useDynamics, type DynamicsOptions } from "./DynamicsView";
 import { chordPart, formatName, offBy } from "./WaitRun";
 import { CHORD_RESULT_MS, chordSymbol } from "./chords";
+import { useTimerLink } from "../timer/PracticeTimer";
+import { timer } from "../timer/timer";
+import { useNoteContext } from "../noteControl/noteControl";
 import { t, tCore } from "../i18n";
 
 const chordName = (b: SongBeat) => t("Akkord {name}", { name: chordSymbol(b.midis, b.flat) });
@@ -48,6 +51,7 @@ export interface SongRunProps {
   onSongChange: (s: SongSettings) => void; // Mischpult und Spurwahl
   onVolumeChange?: (db: number) => void; // gesetzt: Metronom und Lautstärke hier bedienbar (Kurse – dort fehlt der Einstellungskasten)
   onToleranceChange?: (tolerance: Tolerance) => void; // gesetzt: Toleranz des Zeitfensters hier wählbar
+  playRequest?: number; // erhöht = Wiedergabe starten, sobald das Lied bereit ist (Start über den Übungstimer)
   session?: { mode: string; source: "random" | "scale" | "course"; gpFile?: string }; // Rhythmus- bzw. Kursübung statt Lied (Statistik)
 }
 
@@ -62,7 +66,11 @@ interface ExternalOutput {
   updatePosition(ms: number): void;
 }
 
-export default function SongRun({ mode, song, settings, tuned, difficulty, timing, dynamics, onSongChange, onVolumeChange, onToleranceChange, session }: SongRunProps) {
+export default function SongRun({ mode, song, settings, tuned, difficulty, timing, dynamics, onSongChange, onVolumeChange, onToleranceChange, playRequest = 0, session }: SongRunProps) {
+  // Übungstimer gekoppelt: endlos wiederholen, das Ende bestimmt der Timer
+  const untilTimer = useTimerLink().minutes !== null;
+  const loop = settings.loop || untilTimer;
+  const loopPasses = untilTimer ? 0 : settings.loopPasses;
   const track = Math.max(0, settings.track);
   const speed = settings.tempoPercent / 100;
   // Tempo und Einstellungen sind während der Wiedergabe änderbar: Handler lesen den aktuellen Stand
@@ -250,7 +258,7 @@ export default function SongRun({ mode, song, settings, tuned, difficulty, timin
         setStatus("error");
         return;
       }
-      api.songSetRange(timeline.startTick, timeline.endTick, settings.loop, settings.loopPasses);
+      api.songSetRange(timeline.startTick, timeline.endTick, loop, loopPasses);
       api.songSetSpeed(speedRef.current);
       api.songSetWaitMode(mode === "songWait");
       api.songSetMetronome(settings.metronome, metronomeGain);
@@ -309,12 +317,12 @@ export default function SongRun({ mode, song, settings, tuned, difficulty, timin
 
   // Bereich/Wiederholen geändert (Balken, Buttons): Kern und Bewertung übernehmen, ohne neu zu laden.
   // Steht die Wiedergabe außerhalb des neuen Bereichs, springt sie an dessen Anfang.
-  const rangeKey = `${settings.barFrom}:${settings.barTo}:${settings.loop}:${settings.loopPasses}`;
+  const rangeKey = `${settings.barFrom}:${settings.barTo}:${loop}:${loopPasses}`;
   const appliedRange = useRef(rangeKey);
   useEffect(() => {
     if (appliedRange.current === rangeKey || !loaded.current) return;
     appliedRange.current = rangeKey;
-    api.songSetRange(timeline.startTick, timeline.endTick, settings.loop, settings.loopPasses);
+    api.songSetRange(timeline.startTick, timeline.endTick, loop, loopPasses);
     api.songSetHalts(timeline.beats.map((b) => b.tick));
     const tick = pos.current.tick;
     const inside = tick >= timeline.startTick && tick < timeline.endTick;
@@ -436,9 +444,18 @@ export default function SongRun({ mode, song, settings, tuned, difficulty, timin
     if (statusRef.current === "done") commit(restartPass(stateRef.current)); // Nochmal von vorn
     api.songPlay(mode === "songPlay"); // Vorzähler beim Mitspielen
     setStatus(mode === "songPlay" ? "countIn" : "playing");
+    timer.exerciseStarted();
   };
+  const handledRequest = useRef(0);
+  useEffect(() => {
+    if (playRequest === handledRequest.current || status === "loading" || status === "error") return;
+    handledRequest.current = playRequest;
+    if (status === "ready" || status === "paused" || status === "done") start();
+    else timer.exerciseStarted(); // läuft schon: nur der Timer kommt dazu
+  }, [playRequest, status]);
   const pause = () => {
     api.songPause();
+    timer.exercisePaused();
     pos.current = { ...pos.current, advancing: false };
     setStatus("paused");
   };
@@ -466,10 +483,18 @@ export default function SongRun({ mode, song, settings, tuned, difficulty, timin
   };
   const stop = () => {
     api.songPause();
+    timer.exerciseEnded();
     pos.current = { ...pos.current, advancing: false };
     jumpTo(timeline.startTick);
     setStatus("ready");
   };
+
+  // Notensteuerung: erster Ton startet die Wiedergabe, beendet wird mit einem Ton abseits des Lieds
+  useNoteContext({
+    first: timeline.beats[0] && Math.min(...timeline.beats[0].midis),
+    pitches: useMemo(() => [...new Set(timeline.beats.flatMap((b) => b.midis))], [timeline]),
+    playing: status === "playing" || status === "waiting" || status === "countIn",
+  });
 
   const { stats, last } = state;
   const summary = timingSummary(stats.timingErrorsMs);
@@ -480,12 +505,12 @@ export default function SongRun({ mode, song, settings, tuned, difficulty, timin
       <section className="card wide-card song-stage" data-target={current?.midis[0]} data-status={status}>
         <div className="song-controls">
           {(status === "ready" || status === "paused" || status === "done") && (
-            <button className="primary" onClick={start}>{status === "done" ? "↺ " + t("Nochmal") : "▶ " + t("Wiedergabe")}</button>
+            <button className="primary" data-note-role="start" onClick={start}>{status === "done" ? "↺ " + t("Nochmal") : "▶ " + t("Wiedergabe")}</button>
           )}
           {(status === "playing" || status === "waiting" || status === "countIn") && <button onClick={pause}>❚❚ {t("Pause")}</button>}
           {status !== "loading" && status !== "error" && (
             <>
-              <button onClick={stop} title={t("Wiedergabe beenden und an den Anfang des Bereichs")}>■ {t("Stop")}</button>
+              <button data-note-role="stop" onClick={stop} title={t("Wiedergabe beenden und an den Anfang des Bereichs")}>■ {t("Stop")}</button>
               <button onClick={() => stepBars(-1)} title={t("Einen Takt zurück (mehrfach klicken = mehrere Takte)")}>◀ {t("Takt")}</button>
               <button onClick={() => stepBars(1)} title={t("Einen Takt vor (mehrfach klicken = mehrere Takte)")}>{t("Takt")} ▶</button>
             </>
@@ -569,13 +594,13 @@ export default function SongRun({ mode, song, settings, tuned, difficulty, timin
           {(settings.barFrom > 0 || settings.barTo >= 0) && (
             <button onClick={() => setRange(0, lastBar)} title={t("Ganzes Lied")}>{t("Ganzes Lied")}</button>
           )}
-          <label>
-            <input type="checkbox" checked={settings.loop} onChange={(e) => onSongChange({ ...settings, loop: e.target.checked })} />
+          <label title={untilTimer ? t("Der Übungstimer ist an die Übung gebunden: Sie wiederholt sich, bis die Zeit um ist.") : undefined}>
+            <input type="checkbox" checked={loop} disabled={untilTimer} onChange={(e) => onSongChange({ ...settings, loop: e.target.checked })} />
             <span>{t("Wiederholen")}</span>
           </label>
-          {settings.loop && (
+          {loop && (
             <label title={t("So oft wird der Bereich gespielt")}>
-              <select value={settings.loopPasses} onChange={(e) => onSongChange({ ...settings, loopPasses: Number(e.target.value) })}>
+              <select value={loopPasses} disabled={untilTimer} onChange={(e) => onSongChange({ ...settings, loopPasses: Number(e.target.value) })}>
                 {LOOP_PASSES.map((n) => <option key={n} value={n}>{n === 0 ? t("endlos") : `${n}×`}</option>)}
               </select>
               {status !== "loading" && pos.current.pass > 0 && <span className="hint">{t("Durchlauf {n}", { n: pos.current.pass + 1 })}</span>}

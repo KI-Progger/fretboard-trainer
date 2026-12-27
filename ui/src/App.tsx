@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type AppSettings } from "./api";
 import { isNative } from "./juce";
 import { CalibrationHint } from "./calibration/CalibrationHint";
@@ -18,6 +18,7 @@ import { PracticePage } from "./practice/PracticePage";
 import { StatsPage } from "./stats/StatsPage";
 import { EffectsPage } from "./effects/EffectsPage";
 import { ControllerHost } from "./effects/ControllerHost";
+import { CourseFolders } from "./courses/CourseFolders";
 import { CoursesPage } from "./courses/CoursesPage";
 import { ExerciseGuidePage } from "./courses/ExerciseGuidePage";
 import { allExercises, courseSongSettings, exerciseFile, readModule, type ActiveExercise, type CourseModule, type ModuleExercise } from "./courses/modules";
@@ -36,9 +37,19 @@ import { TimerBanner, TimerButton } from "./timer/PracticeTimer";
 import { clampMinutes } from "./timer/timer";
 import { GamesPage } from "./games/GamesPage";
 import { DeviceBanner } from "./components/DeviceBanner";
+import { fretboardWindowData } from "./components/fretboardWindow";
+import { NoteControlButton } from "./noteControl/NoteControlButton";
+import { useNoteControl } from "./noteControl/noteControl";
 
 type Page = "practice" | "courses" | "games" | "stats" | "tuner" | "effects" | "recording" | "settings";
-type SettingsTab = "audio" | "calibration" | "updates" | "support";
+type SettingsTab = "audio" | "calibration" | "courses" | "updates" | "support";
+
+/** Angezeigte Ansicht, für „Zurück“. */
+interface Place { page: Page; settingsTab: SettingsTab; courseOpen: boolean; courseGuide: boolean }
+const placeKey = (p: Place) =>
+  p.page === "settings" ? `settings/${p.settingsTab}`
+  : p.page === "courses" ? `courses/${p.courseOpen ? (p.courseGuide ? "guide" : "exercise") : "overview"}` : p.page;
+const MAX_HISTORY = 50;
 
 export function App() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -49,6 +60,27 @@ export function App() {
   const [courseGuide, setCourseGuide] = useState(false); // vor jeder Kursübung erst die Anleitung zeigen
   const [courseStart, setCourseStart] = useState(0); // je „Weiter“ auf der Anleitung eins weiter: Übung startet sofort
   const [courseOpen, setCourseOpen] = useState(false); // Reiter „Kurse“ zeigt die Übung statt der Übersicht
+  // Zurück: besuchte Ansichten merken (Reiter, Unterreiter, Kursübersicht → Anleitung → Übung)
+  const [history, setHistory] = useState<Place[]>([]);
+  const place: Place = { page, settingsTab, courseOpen, courseGuide };
+  const lastPlace = useRef(place);
+  const goingBack = useRef(false);
+  useEffect(() => {
+    const before = lastPlace.current;
+    lastPlace.current = place;
+    if (placeKey(before) !== placeKey(place) && !goingBack.current) setHistory((h) => [...h, before].slice(-MAX_HISTORY));
+    goingBack.current = false;
+  }, [placeKey(place)]);
+  const goBack = () => {
+    const p = history[history.length - 1];
+    if (!p) return;
+    goingBack.current = true;
+    setHistory(history.slice(0, -1));
+    setPage(p.page);
+    setSettingsTab(p.settingsTab);
+    setCourseOpen(p.courseOpen);
+    setCourseGuide(p.courseGuide);
+  };
   const [lang, setLangState] = useState<Lang>(getLang());
   const [fullscreen, setFullscreen] = useState(false);
   const toggleFullscreen = () => void api.toggleFullscreen().then(setFullscreen);
@@ -99,9 +131,18 @@ export function App() {
     [instrument, tuningKey, lang], // Sprache: Saitennamen (H/B)
   );
 
+  // Offenes Griffbrett-Fenster folgt Instrument, Stimmung und Sprache
+  useEffect(() => void api.updateFretboard(fretboardWindowData(tuned)), [tuned]);
+
   // Aufnahme lebt hier, damit Seiten- und Sprachwechsel sie nicht beenden
   const recording = ui ? recordingOf(ui) : null;
   const rec = useRecorder(recording, tuned, ui ? timingOf(ui).offsetMs : 0);
+
+  // Notensteuerung; wo frei gespielt wird, löst eine Note erst nach dem Signal aus (Stimmgerät: ohne die Stimmtöne)
+  const noteControl = ui?.["noteControl.on"] === true;
+  useNoteControl(noteControl && settings ? tuned : null,
+    rec.phase === "recording" || page === "effects" || (page === "settings" && settingsTab === "calibration")
+      || (page === "tuner" && "tuning"));
 
   if (!settings || !ui || !practice || !recording) return <div className="app" />;
 
@@ -186,6 +227,7 @@ export function App() {
     <div className="app" key={lang}>
       <header className="app-header">
         <h1>Fretboard Trainer</h1>
+        <button className="back-button" onClick={goBack} disabled={history.length === 0} title={t("Zur vorigen Ansicht")}>← {t("Zurück")}</button>
         <nav className="tabs" role="tablist">
           <button role="tab" aria-selected={page === "practice"} onClick={() => setPage("practice")}>{t("Üben")}</button>
           <button role="tab" aria-selected={page === "courses"} onClick={() => setPage("courses")}>{t("Kurse")}</button>
@@ -204,6 +246,9 @@ export function App() {
             <button role="tab" aria-selected={settingsTab === "calibration"} onClick={() => setSettingsTab("calibration")}>
               {t("Kalibrierung")}
             </button>
+            <button role="tab" aria-selected={settingsTab === "courses"} onClick={() => setSettingsTab("courses")}>
+              {t("Kursordner")}
+            </button>
             <button role="tab" aria-selected={settingsTab === "updates"} onClick={() => setSettingsTab("updates")}>
               {t("Version & Updates")}
             </button>
@@ -213,7 +258,19 @@ export function App() {
           </nav>
         )}
         {!isNative && <span className="badge">{t("Vorschau ohne Audio-Kern")}</span>}
-        <TimerButton minutes={clampMinutes(ui["timer.minutes"])}
+        <button className="fretboard-button" onClick={() => void api.toggleFretboard(fretboardWindowData(tuned))}
+                title={t("Griffbrett mit allen Tönen in einem eigenen Fenster öffnen bzw. schließen")}>
+          {t("Griffbrett")}
+        </button>
+        <NoteControlButton on={noteControl} onChange={(on) => {
+          api.setUiSetting("noteControl.on", on);
+          setUi({ ...ui, "noteControl.on": on });
+        }} />
+        <TimerButton minutes={clampMinutes(ui["timer.minutes"])} linked={ui["timer.linked"] === true}
+                     onLinkedChange={(on) => {
+                       api.setUiSetting("timer.linked", on);
+                       setUi({ ...ui, "timer.linked": on });
+                     }}
                      onMinutesChange={(m) => {
                        api.setUiSetting("timer.minutes", m);
                        setUi({ ...ui, "timer.minutes": m });
@@ -235,7 +292,7 @@ export function App() {
         <TimerBanner />
         <DeviceBanner onOpenCalibration={openCalibration} />
         <ControllerHost ui={ui} />
-        {page === "settings" && (
+        {page === "settings" && settingsTab !== "courses" && (
           <section className="card meter-card">
             <h2>{t("Pegel")}</h2>
             <LevelMeter
@@ -303,8 +360,9 @@ export function App() {
           />
         )}
         {page === "courses" && !(courseOpen && course) && (
-          <CoursesPage tuned={tuned} activeKey={course ? `${course.module.id}/${course.exercise.id}` : null}
-                       onStart={startExercise} onModulesLoaded={setModules} />
+          <CoursesPage tuned={tuned} activeKey={course ? `${course.module.id}/${course.exercise.id}` : null} activePath={course?.module.path ?? null}
+                       onStart={startExercise} onModulesLoaded={setModules}
+                       onOpenFolders={() => { setPage("settings"); setSettingsTab("courses"); }} />
         )}
 
         {page === "games" && (
@@ -342,6 +400,7 @@ export function App() {
           />
         )}
 
+        {page === "settings" && settingsTab === "courses" && <CourseFolders onModulesLoaded={setModules} />}
         {page === "settings" && settingsTab === "support" && <SupportPage />}
         {page === "settings" && settingsTab === "updates" && (
           <UpdateSettings current={settings.version ?? ""} autoCheck={ui["update.autoCheck"] !== false}

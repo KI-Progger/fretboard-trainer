@@ -5,10 +5,18 @@ import { clampMinutes, formatLeft, MAX_MINUTES, MIN_MINUTES, timer } from "./tim
 const PRESETS = [5, 10, 15, 20, 30, 45, 60];
 
 const useTimer = () => useSyncExternalStore(timer.subscribe, timer.get);
+export const useTimerLink = () => useSyncExternalStore(timer.subscribe, timer.getLink);
 
 /** Übungstimer in der Kopfzeile: Knopf mit Restzeit, Einstellungen in einem Klappfeld. */
-export function TimerButton({ minutes, onMinutesChange }: { minutes: number; onMinutesChange: (m: number) => void }) {
+export function TimerButton({ minutes, linked, onMinutesChange, onLinkedChange }: {
+  minutes: number;
+  linked: boolean; // Haken: Timer und Übung starten und enden zusammen
+  onMinutesChange: (m: number) => void;
+  onLinkedChange: (on: boolean) => void;
+}) {
   const s = useTimer();
+  const link = useTimerLink();
+  useEffect(() => timer.setLinkMinutes(linked ? minutes : null), [linked, minutes]);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(String(minutes));
   const box = useRef<HTMLDivElement>(null);
@@ -44,17 +52,25 @@ export function TimerButton({ minutes, onMinutesChange }: { minutes: number; onM
           {active ? (
             <>
               <div className="timer-left">{formatLeft(s.leftMs)}</div>
-              <div className="timer-actions">
+              {link.bound ? (
+                <div className="timer-actions">
+                  <button data-note-role="stop" onClick={timer.stopExercise}>{t("Übung und Timer beenden")}</button>
+                </div>
+              ) : <div className="timer-actions">
                 {s.phase === "running"
                   ? <button onClick={timer.pause}>{t("Pause")}</button>
                   : <button className="primary" onClick={timer.resume}>{t("Fortsetzen")}</button>}
                 <button onClick={timer.reset}>{t("Timer beenden")}</button>
-              </div>
+              </div>}
             </>
           ) : (
             <form onSubmit={(e) => {
               e.preventDefault();
-              timer.start(typed());
+              const v = typed();
+              if (linked) {
+                timer.setLinkMinutes(v); // eben eingetippte Zeit gilt schon für diesen Start
+                timer.startExercise();
+              } else timer.start(v);
               setOpen(false);
             }}>
               <div className="presets">
@@ -67,8 +83,15 @@ export function TimerButton({ minutes, onMinutesChange }: { minutes: number; onM
                   <input type="number" min={MIN_MINUTES} max={MAX_MINUTES} value={text} aria-label={t("Übungszeit in Minuten")}
                          onChange={(e) => setText(e.target.value)} onBlur={typed} /> {t("Minuten")}
                 </label>
-                <button type="submit" className="primary">{t("Timer starten")}</button>
+                <button type="submit" className="primary" data-note-role={linked ? "start" : undefined} disabled={linked && !link.ready}>
+                  {linked ? t("Übung starten") : t("Timer starten")}
+                </button>
               </div>
+              <label className="timer-link">
+                <input type="checkbox" checked={linked} onChange={(e) => onLinkedChange(e.target.checked)} />
+                <span>{t("Mit der Übung starten und beenden")}</span>
+              </label>
+              {linked && !link.ready && <p className="hint">{t("Der Timer startet mit der nächsten Übung unter „Üben“ oder „Kurse“.")}</p>}
             </form>
           )}
         </div>
@@ -80,14 +103,18 @@ export function TimerButton({ minutes, onMinutesChange }: { minutes: number; onM
 /** Hinweis auf jeder Seite, wenn die Übungszeit abgelaufen ist. */
 export function TimerBanner() {
   const s = useTimer();
+  const link = useTimerLink();
   if (s.phase !== "done") return null;
   const minutes = Math.round(s.totalMs / 60000);
+  const linked = link.minutes !== null;
   return (
     <section className="card wide-card update-banner timer-banner" role="alert">
       <span>{t("⏱ Die Zeit ist um – {n} min geübt.", { n: minutes })}</span>
       <span className="update-actions">
         <button className="primary" onClick={timer.reset}>{t("OK")}</button>
-        <button onClick={() => timer.start(minutes)}>{t("Nochmal {n} min", { n: minutes })}</button>
+        {linked
+          ? link.ready && <button data-note-role="start" onClick={timer.startExercise}>{t("Nochmal {n} min", { n: link.minutes! })}</button>
+          : <button onClick={() => timer.start(minutes)}>{t("Nochmal {n} min", { n: minutes })}</button>}
       </span>
     </section>
   );

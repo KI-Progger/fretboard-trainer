@@ -12,6 +12,7 @@ namespace ft
 class AnalysisWorker;
 class AudioEngine;
 class PluginRack;
+class FretboardWindow;
 class Settings;
 
 /** Haelt die WebView mit der Oberflaeche und sendet Pegel-, Tonhoehen- und Noten-Events an sie. */
@@ -40,6 +41,7 @@ private:
     LevelAccumulator levels;
 
     std::unique_ptr<juce::WebBrowserComponent> browser;
+    std::unique_ptr<FretboardWindow> fretboard; // erst beim ersten Oeffnen angelegt
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
 };

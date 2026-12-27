@@ -1,4 +1,5 @@
 #include "app/MainComponent.h"
+#include "app/FretboardWindow.h"
 #include "app/Settings.h"
 
 #include "audio/AnalysisWorker.h"
@@ -94,6 +95,29 @@ juce::WebBrowserComponent::Options MainComponent::createBrowserOptions()
         const bool on = desktop.getKioskModeComponent() != window;
         desktop.setKioskModeComponent (on ? window : nullptr, false);
         done (on);
+    });
+
+    // Griffbrett mit allen Toenen in eigenem Fenster; liefert, ob es jetzt offen ist
+    options = options.withNativeFunction ("toggleFretboard", [this] (const juce::Array<juce::var>& args,
+                                                                     juce::WebBrowserComponent::NativeFunctionCompletion done)
+    {
+        if (fretboard == nullptr)
+            fretboard = std::make_unique<FretboardWindow>();
+        const bool open = ! fretboard->isVisible() || fretboard->isMinimised();
+        if (open)
+        {
+            fretboard->setData (args.isEmpty() ? juce::var() : args[0]);
+            fretboard->setMinimised (false);
+        }
+        fretboard->setVisible (open);
+        done (open);
+    })
+    .withNativeFunction ("updateFretboard", [this] (const juce::Array<juce::var>& args,
+                                                    juce::WebBrowserComponent::NativeFunctionCompletion done)
+    {
+        if (fretboard != nullptr && ! args.isEmpty())
+            fretboard->setData (args[0]);
+        done (juce::var());
     });
 
     return bridge.registerFunctions (std::move (options));
@@ -222,6 +246,9 @@ void MainComponent::emitLevelAndPitch()
         pitch->setProperty ("midi", -1);
         pitch->setProperty ("cents", 0.0);
     }
+
+    if (fretboard != nullptr)
+        fretboard->setSounding (static_cast<int> (pitch->getProperty ("midi")));
 
     pitch->setProperty ("confidence", p.confidence);
     browser->emitEventIfBrowserIsVisible ("pitch", juce::var (pitch));

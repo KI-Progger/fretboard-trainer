@@ -4,7 +4,7 @@ Desktop-Anwendung zum Trainieren des Notenlesens auf Saiteninstrumenten. Das Ins
 
 Die vollständige Spezifikation steht in [SPEC.md](SPEC.md).
 
-**Stand:** Version **00.00.08** (achte interne Version, mit Übungstimer und Spielen) – alle Phasen 1–9 der SPEC umgesetzt: Audio, Tonerkennung, Stimmgerät, Kalibrierung, Üben (Zufall, Tonleitern, Lieder), getaktete Modi, Statistik, Akkorde und Hammer-on/Pull-off, Song-Modus mit Wiedergabe, Spielmodus Rhythmus, Aufnahme mit Nachanalyse und Review, Effekte und VST3-Plugins, Aufnahme als Audio-, Guitar-Pro- und MIDI-Ausgabe; läuft unter Windows, Linux und macOS.
+**Stand:** Version **00.00.09** (neunte interne Version, mit Notensteuerung, Griffbrett-Fenster und Timer für Übungen) – alle Phasen 1–9 der SPEC umgesetzt: Audio, Tonerkennung, Stimmgerät, Kalibrierung, Üben (Zufall, Tonleitern, Lieder), getaktete Modi, Statistik, Akkorde und Hammer-on/Pull-off, Song-Modus mit Wiedergabe, Spielmodus Rhythmus, Aufnahme mit Nachanalyse und Review, Effekte und VST3-Plugins, Aufnahme als Audio-, Guitar-Pro- und MIDI-Ausgabe; läuft unter Windows, Linux und macOS.
 
 Für Anwender: [ANLEITUNG.md](ANLEITUNG.md). Kurse erstellen: [MODULE.md](MODULE.md). Effektgeräte erstellen: [EFFEKTGERAETE.md](EFFEKTGERAETE.md). Zum Testen: [TESTPROTOKOLL.md](TESTPROTOKOLL.md).
 
@@ -96,6 +96,16 @@ UI-Tests (Musiklogik, Generator, Warte-Modus):
 ```bash
 cd ui && npm test
 ```
+
+## Notensteuerung und Griffbrett-Fenster
+
+- *♪ Notensteuerung* (`ui/src/noteControl`) bedient alle Buttons mit dem Instrument: Jeder Button zeigt seine Note oder
+  Notenfolge. Eine Übung startet mit ihrem ersten Ton und endet mit einem Ton abseits der Übung. Nach jedem Auslösen muss
+  der Ton erst verstummen; leise Geistertöne beim Abdämpfen zählen nicht. Im Stimmgerät bedienen Leersaiten, 12. und
+  24. Bund nichts.
+- *Griffbrett* öffnet ein eigenes Fenster (`src/app/FretboardWindow`) mit allen Tönen der Stimmung; der klingende Ton
+  leuchtet.
+- *← Zurück* führt zur vorigen Ansicht. Der Übungstimer kann per Haken mit der Übung starten und enden.
 
 ## Tonleitern
 

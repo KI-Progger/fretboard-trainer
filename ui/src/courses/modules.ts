@@ -140,6 +140,67 @@ export const exerciseKey = (m: CourseModule, e: ModuleExercise) => `${m.id}/${e.
 export const instrumentMatches = (m: CourseModule, instrumentId: string) =>
   !m.instrument || instrumentId === m.instrument || instrumentId.startsWith(m.instrument);
 
+const searchable = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** Kurse, in deren Titel, Autor oder Beschreibung alle Suchwörter vorkommen (Groß-/Kleinschreibung und Akzente egal). */
+export function searchModules(modules: CourseModule[], query: string): CourseModule[] {
+  const words = searchable(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return modules;
+  return modules.filter((m) => {
+    const hay = searchable([m.title, m.author, m.description].filter(Boolean).join(" "));
+    return words.every((w) => hay.includes(w));
+  });
+}
+
+const segments = (path: string) => path.split(/[\\/]+/).filter(Boolean);
+
+/** Ordner, in dem ein Kurs oder Ordner liegt. */
+export const parentFolder = (path: string) => path.replace(/[\\/]+[^\\/]+[\\/]*$/, "");
+
+/** Letzter Teil eines Ordnerpfads. */
+export const lastSegment = (path: string) => segments(path).pop() ?? path;
+
+export interface FolderView<T> {
+  at: string | null; // angezeigter Ordner (null = Auswahl der Kursordner)
+  crumbs: string[]; // Pfade vom Kursordner bis zum angezeigten Ordner
+  folders: { path: string; items: T[] }[]; // Unterordner mit allem, was darunter liegt
+  here: T[]; // Kurse direkt in diesem Ordner
+  below: T[]; // alle Kurse in diesem Ordner und darunter
+}
+
+/** Inhalt eines Ordners für die Kursübersicht. Gibt es nur einen Kursordner mit Kursen, beginnt die Ansicht gleich darin. */
+export function browseFolder<T extends { path: string; folder: string }>(items: T[], wanted: string | null): FolderView<T> {
+  const group = (list: T[], key: (item: T) => string) => {
+    const map = new Map<string, T[]>();
+    for (const item of list) map.set(key(item), [...(map.get(key(item)) ?? []), item]);
+    return [...map].map(([path, inside]) => ({ path, items: inside }));
+  };
+  const roots = group(items, (i) => i.folder);
+  const inside = (item: T, dir: string) => {
+    const d = segments(dir);
+    const p = segments(item.path);
+    return p.length > d.length && segments(item.folder).length <= d.length && d.every((s, i) => s === p[i]);
+  };
+  const at = wanted !== null && items.some((i) => inside(i, wanted)) ? wanted : roots.length === 1 ? roots[0].path : null;
+  if (at === null) return { at, crumbs: [], folders: roots, here: [], below: items };
+
+  const below = items.filter((i) => inside(i, at));
+  const depth = segments(at).length;
+  const cut = (path: string, n: number) => { // Pfad nach n Teilen abschneiden, Trennzeichen bleiben wie im Original
+    let dir = path;
+    while (segments(dir).length > n) dir = parentFolder(dir);
+    return dir;
+  };
+  const root = below[0].folder;
+  const crumbs = [root];
+  for (let n = segments(root).length + 1; n <= depth; n++) crumbs.push(cut(below[0].path, n));
+  return {
+    at, crumbs, below,
+    here: below.filter((i) => segments(i.path).length === depth + 1),
+    folders: group(below.filter((i) => segments(i.path).length > depth + 1), (i) => cut(i.path, depth + 1)),
+  };
+}
+
 /** Alle Übungen in Kursreihenfolge. */
 export const allExercises = (m: CourseModule) => m.lessons.flatMap((l) => l.exercises.map((e) => ({ lesson: l, exercise: e })));
 

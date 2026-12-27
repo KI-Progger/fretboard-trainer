@@ -277,6 +277,21 @@ juce::var Bridge::describeEffectDevices()
     return juce::var (r);
 }
 
+// Ordner mit module.json unterhalb von dir (sortiert). In einem Kurs wird nicht weitergesucht; die Tiefe ist begrenzt,
+// damit Verknuepfungen im Kreis und versehentlich gewaehlte Laufwerke die Suche nicht endlos machen.
+static void findModuleDirectories (const juce::File& dir, int depth, juce::Array<juce::File>& found)
+{
+    auto subdirs = dir.findChildFiles (juce::File::findDirectories | juce::File::ignoreHiddenFiles, false);
+    subdirs.sort();
+    for (const auto& sub : subdirs)
+    {
+        if (sub.getChildFile ("module.json").existsAsFile())
+            found.add (sub);
+        else if (depth > 1)
+            findModuleDirectories (sub, depth - 1, found);
+    }
+}
+
 juce::var Bridge::describeModules()
 {
     // Standardordner (wird angelegt) und eigene Ordner aus den Einstellungen
@@ -297,13 +312,19 @@ juce::var Bridge::describeModules()
         f->setProperty ("builtin", dir == defaultModuleDirectory());
         folders.add (juce::var (f));
 
-        auto subdirs = dir.findChildFiles (juce::File::findDirectories, false);
-        subdirs.sort();
-        for (const auto& sub : subdirs)
+        // Liegt der Ordner in einem anderen Kursordner, stehen seine Kurse schon dort
+        const auto* parent = std::find_if (dirs.begin(), dirs.end(), [&dir] (const juce::File& d) { return dir.isAChildOf (d); });
+        if (parent != dirs.end())
+        {
+            f->setProperty ("inside", parent->getFullPathName());
+            continue;
+        }
+
+        juce::Array<juce::File> found;
+        findModuleDirectories (dir, 6, found);
+        for (const auto& sub : found)
         {
             const auto manifestFile = sub.getChildFile ("module.json");
-            if (! manifestFile.existsAsFile())
-                continue;
             auto* m = new juce::DynamicObject();
             m->setProperty ("path", sub.getFullPathName());
             m->setProperty ("folder", dir.getFullPathName());
@@ -319,7 +340,10 @@ juce::var Bridge::describeModules()
     auto* r = new juce::DynamicObject();
     r->setProperty ("folders", folders);
     r->setProperty ("modules", modules);
-    return juce::var (r);
+
+    // Als ein Base64-Text: JUCE maskiert Antworten an die WebView (\ und ') einzeln und kopiert dabei jedes Mal den
+    // ganzen Text - bei einigen hundert Kursen dauert das sonst ueber 20 s. Base64 hat nichts zu maskieren.
+    return juce::Base64::toBase64 (juce::JSON::toString (juce::var (r), true));
 }
 
 juce::File Bridge::recordingDirectory()

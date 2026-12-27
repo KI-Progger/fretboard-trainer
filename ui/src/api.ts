@@ -3,6 +3,11 @@
 import type { EffectChain } from "./effects/effects";
 import type { DeviceFile } from "./effects/devices";
 import { callNative, onEvent } from "./juce";
+import type { FretboardWindowData } from "./components/fretboardWindow";
+
+let noteFilter: ((e: NoteEvent) => boolean) | null = null;
+/** Notensteuerung: Töne, für die der Filter true liefert, drücken einen Button und erreichen keine anderen Empfänger. */
+export const setNoteFilter = (fn: typeof noteFilter) => void (noteFilter = fn);
 
 export interface DeviceType {
   name: string;
@@ -137,12 +142,17 @@ export interface ModuleFolder {
   path: string;
   exists: boolean;
   builtin: boolean; // Standardordner (Dokumente\Fretboard Trainer\Module)
+  inside?: string; // liegt in diesem anderen Kursordner; die Kurse stehen dort
 }
 
 export interface ModulesInfo {
   folders: ModuleFolder[];
   modules: { path: string; folder: string; manifest?: unknown; error?: string }[];
 }
+
+/** Kursliste aus dem Kern: JSON als Base64 (so überträgt die Bridge auch viele Kurse schnell). */
+export const decodeModules = (data: string): ModulesInfo =>
+  JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(data), (c) => c.charCodeAt(0))));
 
 export interface CourseProgress {
   key: string; // "<Modul>/<Übung>"
@@ -428,13 +438,17 @@ export const api = {
   setMonitoring: (on: boolean, volumeDb: number) => callNative<void>("setMonitoring", on, volumeDb),
   setNoiseGate: (p: NoiseGateParams) => callNative<void>("setNoiseGate", p),
   getEffects: () => callNative<EffectChain>("getEffects"),
-  getModules: () => callNative<ModulesInfo>("getModules"),
-  addModuleFolder: () => callNative<ModulesInfo | null>("addModuleFolder"),
-  removeModuleFolder: (path: string) => callNative<ModulesInfo>("removeModuleFolder", path),
+  getModules: () => callNative<string>("getModules").then(decodeModules),
+  addModuleFolder: () => callNative<string | null>("addModuleFolder").then((r) => (r === null ? null : decodeModules(r))),
+  removeModuleFolder: (path: string) => callNative<string>("removeModuleFolder", path).then(decodeModules),
   revealPath: (path: string) => callNative<boolean>("revealPath", path),
   openSupportPage: () => callNative<boolean>("openSupportPage"),
   /** Vollbild ohne Fensterleiste umschalten; liefert, ob jetzt Vollbild ist. */
   toggleFullscreen: () => callNative<boolean>("toggleFullscreen"),
+  /** Fenster mit dem beschrifteten Griffbrett öffnen/schließen; liefert, ob es jetzt offen ist. */
+  toggleFretboard: (d: FretboardWindowData) => callNative<boolean>("toggleFretboard", d),
+  /** Beschriftung eines offenen Griffbrett-Fensters erneuern (Instrument, Stimmung, Sprache). */
+  updateFretboard: (d: FretboardWindowData) => callNative<void>("updateFretboard", d),
   /** Installer bzw. Release-Seite des Projekts auf GitHub im Browser öffnen (andere Adressen lehnt der Kern ab). */
   openDownload: (url: string) => callNative<boolean>("openDownload", url),
   getRecordingInfo: () => callNative<RecordingInfo>("getRecordingInfo"),
@@ -470,7 +484,9 @@ export const api = {
   setInstrument: (id: string, minHz: number, maxHz: number) => callNative<AppSettings>("setInstrument", { id, minHz, maxHz }),
   onLevel: (fn: (e: LevelEvent) => void) => onEvent<LevelEvent>("level", fn),
   onPitch: (fn: (e: PitchEvent) => void) => onEvent<PitchEvent>("pitch", fn),
-  onNote: (fn: (e: NoteEvent) => void) => onEvent<NoteEvent>("note", fn),
+  onNote: (fn: (e: NoteEvent) => void) => onEvent<NoteEvent>("note", (e) => {
+    if (!noteFilter?.(e)) fn(e);
+  }),
   onBeat: (fn: (e: BeatEvent) => void) => onEvent<BeatEvent>("beat", fn),
   /** Jeder Anschlag, auch ohne Tonhöhe (gedämpfte Saite); timeMs wie bei NoteEvent. */
   onOnset: (fn: (e: { timeMs: number }) => void) => onEvent<{ timeMs: number }>("onset", fn),

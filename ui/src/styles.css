@@ -66,6 +66,17 @@ button {
 }
 button:hover:not(:disabled) { border-color: var(--text-dim); }
 button:disabled { opacity: 0.5; cursor: default; }
+/* Notensteuerung: Note, die den Button drückt */
+button[data-note]::after {
+  content: attr(data-note); display: inline-block; margin-left: 6px; padding: 0 4px; border: 1px solid; border-radius: 4px;
+  font-size: 10px; font-weight: 600; line-height: 14px; white-space: nowrap; vertical-align: middle; opacity: 0.8;
+}
+.back-button { padding: 3px 10px; font-size: 12px; }
+.fretboard-button { padding: 3px 10px; font-size: 12px; margin-left: auto; }
+.note-control { padding: 3px 10px; font-size: 12px; margin-left: 8px; }
+.note-control.on { border-color: var(--accent); color: var(--accent); }
+.note-signal { margin-left: 8px; white-space: nowrap; }
+.app-header .note-control ~ .timer { margin-left: 8px; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #1a1405; font-weight: 600; }
 button.primary:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--accent); }
 .tabs button { border: 0; }
@@ -556,6 +567,7 @@ button.danger { background: var(--error); border-color: var(--error); color: #ff
 .fx-tools button { padding: 1px 6px; font-size: 12px; }
 .fx-switch { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fx-led { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--closed); }
+.fx-unit header:has([data-note]) { flex-wrap: wrap; } /* Notensteuerung: Platz für Name und Noten */
 .fx-switch.on .fx-led { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
 /* Regler: Beschriftung und Wert in einer Zeile, der Schieber darunter in voller Breite (verschwindet bei keinem Zoom) */
 .fx-knob { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
@@ -613,9 +625,19 @@ button.danger { background: var(--error); border-color: var(--error); color: #ff
 .course-folders li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .course-folder-actions { margin-left: auto; display: flex; gap: 6px; }
 .course-folder-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.course-crumbs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.course-crumbs > span { display: inline-flex; align-items: center; gap: 4px; }
+.course-crumbs button { background: none; border-color: transparent; color: var(--accent); padding: 4px 8px; }
+.course-crumbs button[aria-current] { color: var(--text); font-weight: 600; }
+.course-search { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.course-search input {
+  flex: 0 1 360px; min-width: 0; background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 6px; padding: 7px 10px; font: inherit;
+}
 .course-list { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .course-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; cursor: pointer; font: inherit; color: inherit; }
 .course-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.course-folder { background: var(--surface-2); }
 .course-card.broken { cursor: default; }
 .course-bar { width: 100%; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 4px; }
 .course-bar span { display: block; height: 100%; background: var(--open); }
@@ -656,13 +678,17 @@ p.update-actions { margin-left: 0; }
 .timer-panel .presets { flex-wrap: nowrap; }
 .timer-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .timer-panel .presets + .timer-actions { margin-top: 10px; }
-.timer-panel input {
+.timer-link { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.timer-panel .hint { max-width: 300px; margin: 8px 0 0; }
+.timer-panel input[type="number"] {
   width: 64px; font: inherit; color: var(--text); background: var(--surface-2);
   border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px;
 }
 .timer-banner { font-size: 16px; position: sticky; top: 8px; z-index: 10; } /* auch bei gescrollter Seite sichtbar */
 
 /* Spiele */
+.game-intro { margin-bottom: 14px; }
+.game-intro p { margin: 0 0 6px; }
 .game-setting { display: flex; align-items: center; gap: 8px; color: var(--text-dim); }
 .mole-stage { position: relative; width: 100%; display: flex; justify-content: center; }
 .mole-board { width: 100%; height: auto; max-height: 60vh; display: block; }

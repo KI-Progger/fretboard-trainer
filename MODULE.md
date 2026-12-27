@@ -1,8 +1,10 @@
 # Kurse erstellen (Module)
 
 Ein **Kurs** (Modul) ist ein Ordner mit einer Datei `module.json` und den Übungsdateien. Die App sucht Kurse in
-ihren Kursordnern – dem Standardordner `Dokumente\Fretboard Trainer\Module` und allen Ordnern, die man auf der Seite
-*Kurse* mit *Ordner hinzufügen …* einträgt. Jeder Unterordner mit einer `module.json` ist ein Kurs.
+ihren Kursordnern – dem Standardordner `Dokumente\Fretboard Trainer\Module` und allen Ordnern, die man unter
+*Einstellungen → Kursordner* mit *Ordner hinzufügen …* einträgt. Jeder Ordner darunter mit einer `module.json` ist ein Kurs,
+auch in tieferen Unterordnern (bis zu sechs Ebenen); die App zeigt die Ordner zum Durchklicken an. Innerhalb eines
+Kurses wird nicht weitergesucht.
 
 ```
 Module\
@@ -15,7 +17,7 @@ Module\
 ```
 
 Einen Kurs weitergeben = den Ordner weitergeben (z. B. als ZIP); der Empfänger legt ihn in einen seiner Kursordner
-und klickt auf *Neu einlesen*.
+und öffnet die Seite *Kurse*.
 
 ## module.json
 
